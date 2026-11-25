@@ -191,10 +191,13 @@ export class CommentsResource extends Resource {
      * EL HILO de una CUENTA, gemelo del anterior, para las redes cuyos comentarios no cuelgan de
      * una publicación nuestra.
      *
-     * Hoy es Google Business: una reseña cuelga de la FICHA, no de un post, así que esa cuenta no
+     * Son dos. En Google Business una reseña cuelga de la FICHA, no de un post, así que esa cuenta no
      * tiene ninguna publicación con la que llamar a {@link thread}. Ojo con `total`: es el número
      * de RESEÑAS, que no es la longitud de `comments` — nuestras respuestas viajan en el mismo
      * array, colgando de la reseña que contestan.
+     *
+     * En Discord es lo que le dicen a la marca en el propio CANAL: las respuestas a sus publicaciones
+     * y las menciones a su bot. Los hilos de las publicaciones siguen en {@link thread}.
      */
     async threadByAccount(
         idOrganization: string,

@@ -646,7 +646,9 @@ export type PublicationStatsPoint = Override<
  *  - **`id_publication` falta** cuando el comentario no cuelga de una publicacion nuestra, y eso
  *    no es raro: la resena de Google Business cuelga de la FICHA (ahi `publication_external_id`
  *    es `locations/{id}`), y un video subido a mano al canal o un post anterior a PlanVortex
- *    tambien reciben comentarios. Lo que identifica siempre es `publication_external_id`.
+ *    tambien reciben comentarios. Lo que identifica siempre es `publication_external_id`. Y al
+ *    reves en Discord: lo que se escribe en el propio canal cuelga del CANAL, y ahi
+ *    `id_publication`, si esta, dice a que publicacion contesta y no de que cuelga.
  *  - **`id_account` e `id_publication` cambian de forma segun la operacion**: LA BANDEJA los
  *    devuelve poblados —el objeto entero— y todo lo demas —los hilos en vivo, responder,
  *    actualizar— como cadena. Es la misma asimetria que `Publication.id_account` y se tapa igual,

@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-25
+
+### Added
+
+- **Discord: what people tell the brand in the channel itself** reaches the comment inbox: replies
+  to your posts and mentions of your bot, read every five minutes. Those comments hang off the
+  channel (`publication_external_id` is the channel id), so the live thread is
+  `comments.threadByAccount()`, and `id_publication`, when present, is the post they answer.
+  Replying posts in the channel and mentions whoever wrote, and nobody else is notified.
+- **`accounts.update()` takes `comments_settings`** (`{ all_channel_messages: boolean }`), and
+  `Account` has it. Discord only: `true` brings in every message people write in the channel,
+  for a support or questions channel. Any other network ignores it.
+
 ## [0.23.0] - 2026-11-20
 
 ### Added

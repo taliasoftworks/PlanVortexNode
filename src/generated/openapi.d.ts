@@ -869,9 +869,9 @@ export interface paths {
          * The thread of an account, read live
          * @description The twin of the publication endpoint, for networks whose comments **do not hang off a publication of yours**.
          *
-         *     Today that is Google Business: a review hangs off the **listing**, so the account has no publication to ask about. Its `publication_external_id` is the listing itself (`locations/{id}`) and `id_publication` is always absent.
+         *     There are two. On **Google Business** a review hangs off the **listing**, so the account has no publication to ask about: its `publication_external_id` is the listing itself (`locations/{id}`) and `id_publication` is always absent. On **Discord** this is what people tell the brand in the channel itself, outside the threads of your posts: `publication_external_id` is the id of the channel, and `id_publication` is there when the message answers one of your posts.
          *
-         *     Same reconciliation, same permissions, same shape of response as the publication thread. Pick between the two by looking at the comment: if it has an `id_publication`, use that one; if it does not, use this.
+         *     Same reconciliation, same permissions, same shape of response as the publication thread. Pick between the two by looking at the comment: if it hangs off a publication of yours (its `publication_external_id` is that publication's `external_identifier`), use that one; if it does not, use this.
          *
          *     One behaviour differs underneath, and it matters if you are reasoning about deletions: **reviews are exempt from the deletion sweep**. Google's review listing cannot be ordered by creation date (only by last update or by rating), so the rule that says "newer than the oldest row on this page and missing from it means it is gone" does not hold, and applying it would empty most of a busy listing's inbox in one pass. The trade is deliberate: a review Google removes may linger, which is rare, rather than good rows disappearing, which is not recoverable.
          *
@@ -1541,6 +1541,8 @@ export interface paths {
          *
          *     Your own replies written in the last few minutes are injected into the first page even when the network does not list them yet: networks index what you just wrote with a delay, and without this you would post a reply, refresh, and see nothing.
          *
+         *     On Discord, the replies to a comment from the channel come from PlanVortex's own inbox and not from a live read: your replies go out through a webhook, and Discord does not say which message they answered. The channel is read every five minutes.
+         *
          *     On Google Business a review has **at most one** reply — yours — so this returns zero or one row and there is no tree to walk.
          *
          *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
@@ -1574,6 +1576,8 @@ export interface paths {
          *     The text is validated against that network's limit before anything is sent (`comment_characters` in `GET /social_limits`); an empty or over-long text returns error `948` with the limit in `data.max`.
          *
          *     **On X this costs credits**: 15, or 200 if the text contains a link, charged only on success.
+         *
+         *     **On `discord` the reply goes where the comment is.** To a comment in a thread, inside the thread. To a comment from the channel, in the channel and mentioning its author, who is the only person notified.
          *
          *     **On `telegram` the reply is signed by the PlanVortex bot**, not by the channel. It is written in the channel's linked discussion group, which is where Telegram keeps the comments on a channel post — and a channel with no discussion group has no comments at all, which is error 965. Publishing is not affected: a channel post is signed by the channel.
          *
@@ -2885,6 +2889,11 @@ export interface components {
          */
         Account: {
             _id: string;
+            /** @description What goes into this account's comment inbox. Only `discord` uses it, and its absence means the defaults. */
+            comments_settings?: {
+                /** @description Discord only. `false` (the default): the inbox gets what is addressed to the brand, that is, replies to your posts in the channel and mentions of your bot. `true`: it gets every message a person writes in the channel, which is meant for a support or questions channel where nobody mentions the bot. Turning it off later keeps what already came in. */
+                all_channel_messages?: boolean;
+            };
             /** Format: date-time */
             creation_date: string;
             /** @description `0` is a healthy account. Anything else is a PlanVortex error code explaining why the connection stopped working; the account keeps its data but cannot be used until it is reconnected. */
@@ -3931,6 +3940,8 @@ export interface components {
             /**
              * @description **Your** publication, when there is one — and there often is not: a video uploaded to the channel by hand, a post that predates PlanVortex, and every Google Business review have comments with no publication of ours behind them. What always identifies the target is `publication_external_id`.
              *
+             *     On Discord, a comment written in the channel itself hangs off the channel and not off this publication: here it says which of your posts it answers.
+             *
              *     Same asymmetry as `id_account`: the inbox listing resolves it into the whole publication, every other operation returns the identifier as a string.
              */
             id_publication?: string | components["schemas"]["Publication"];
@@ -3940,7 +3951,7 @@ export interface components {
             our_reply_external_id?: string;
             /** @description Present only when this is a reply to another comment */
             parent_external_id?: string;
-            /** @description What the comment hangs off, on the network: the post/video id in most networks, the **listing** (`locations/{id}`) for a Google Business review, and the published message's id on Telegram — where the thread that holds the comments *is* the forwarded post. */
+            /** @description What the comment hangs off, on the network: the post/video id in most networks, the **listing** (`locations/{id}`) for a Google Business review, the **channel** for what is written in a Discord channel outside the threads of your posts, and the published message's id on Telegram — where the thread that holds the comments *is* the forwarded post. */
             publication_external_id: string;
             /**
              * @description Star rating of a **review**. Present only on review networks — today Google Business. Its absence means "this network has no such thing", never zero.
@@ -8189,6 +8200,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description What goes into this account's comment inbox. Only `discord` uses it: on any other network it is ignored, and the account comes back without it. */
+                    comments_settings?: {
+                        /** @description Discord only. `false` (the default): the inbox gets what is addressed to the brand, that is, replies to your posts in the channel and mentions of your bot. `true`: it gets every message a person writes in the channel, which is meant for a support or questions channel where nobody mentions the bot. Turning it off later keeps what already came in. */
+                        all_channel_messages?: boolean;
+                    };
                     /** @description Display name for the connected account inside PlanVortex. It does not rename anything on the social network. If omitted, the current name is kept. */
                     name?: string;
                 };

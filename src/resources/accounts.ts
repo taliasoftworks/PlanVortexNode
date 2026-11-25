@@ -300,11 +300,16 @@ export class AccountsResource extends Resource {
         return this.getOne<Account>(this.path(idOrganization, idAccount), "account", undefined, options);
     }
 
-    /** Cambia el nombre con el que la cuenta se ve en PlanVortex. Es lo único editable. */
+    /**
+     * Cambia el nombre con el que la cuenta se ve en PlanVortex y, en **Discord**, qué se trae del
+     * canal a la bandeja de comentarios (`comments_settings.all_channel_messages`: `true` es todo lo
+     * que se escribe; por defecto, sólo las respuestas a tus publicaciones y las menciones a tu bot).
+     * En las demás redes `comments_settings` se ignora.
+     */
     async update(
         idOrganization: string,
         idAccount: string,
-        body: { name?: string },
+        body: { name?: string; comments_settings?: { all_channel_messages?: boolean } },
         options: RequestOptions = {},
     ): Promise<Account> {
         return this.putOne<Account>(this.path(idOrganization, idAccount), "account", body, options);
