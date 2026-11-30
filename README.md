@@ -388,6 +388,8 @@ malformed signature.
 | ---------------------- | -------------------------------------------------------- | ----------------------------- |
 | `new_account`          | An account was connected                                 | —                             |
 | `change_state_account` | An account changed state: broke, refreshed, disconnected | —                             |
+| `publication_published`| A publication went out to the network                    | `id_publication`, `external_identifier` |
+| `publication_failed`   | A publication could not be published                     | `id_publication`, `error`     |
 | `messages`             | A message came in                                        | `messageObj`                  |
 | `messaging_postbacks`  | The contact pressed a button or a quick reply            | `messageObj`                  |
 | `messaging_seen`       | The contact read the conversation                        | `messageObj`, when we have it |
@@ -397,8 +399,9 @@ malformed signature.
 | `ai_plan_generated`    | An AI plan finished and is ready to review               | `id_ai_plan`, `warnings`      |
 | `ai_plan_failed`       | An AI plan gave up                                       | `id_ai_plan`, `error`         |
 
-`isAccountStateChange`, `isMessageChange`, `isCommentChange`, `isIntegrationErrorChange` and
-`isAiPlanChange` narrow a change to its own type. Use them rather than a `switch`: the union carries a member for the
+`isAccountStateChange`, `isPublicationChange`, `isMessageChange`, `isCommentChange`,
+`isIntegrationErrorChange` and `isAiPlanChange` narrow a change to its own type. `isTestChange`
+tells a test sent from «Test webhook» in the dashboard (`test: true`) from a real event. Use them rather than a `switch`: the union carries a member for the
 `field`s this version does not know yet — the list grows — and TypeScript cannot rule that one out
 of a `case`.
 

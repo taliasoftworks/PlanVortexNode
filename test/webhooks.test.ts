@@ -22,6 +22,8 @@ import {
     isIntegrationErrorChange,
     isMessageChange,
     isMessageEchoChange,
+    isPublicationChange,
+    isTestChange,
     parseWebhookPayload,
     planvortexWebhooks,
     verifyWebhookSignature,
@@ -329,6 +331,40 @@ describe("los tipos de los eventos", () => {
             expect(failed.state).toBe("failed");
             expect(failed.error?.code).toBe(941);
         }
+    });
+
+    /**
+     * El final de una publicación (28-11-2026): firmado como lo firma el servidor, y el predicado
+     * deja leer el id en la red cuando salió y el error cuando falló.
+     */
+    it("verifica y estrecha los dos finales de una publicación", () => {
+        const published = {
+            field: "publication_published", id_publication: "6748c2a1f0e4b7a91c3d5e20", id_organization: ORG_ID,
+            id_account: ACCOUNT_ID, social_network: "instagram", state: "sended",
+            external_identifier: "17890000000000000", publish_date: "2026-11-28T09:00:04.000Z",
+        };
+        const failed = {
+            field: "publication_failed", id_publication: "6748c2a1f0e4b7a91c3d5e21", id_organization: ORG_ID,
+            id_account: ACCOUNT_ID, social_network: "facebook", state: "withErrors",
+            error: { code: 919, message: "Error publicando" },
+        };
+        const { body, headers } = delivery([published, failed]);
+        const [ok, ko] = handleWebhookRequest({ body, headers, secret: SECRET });
+
+        expect(isPublicationChange(ok!)).toBe(true);
+        expect(isPublicationChange(ko!)).toBe(true);
+        expect(isAccountStateChange(ok!)).toBe(false);
+        if (isPublicationChange(ok!)) expect(ok.external_identifier).toBe("17890000000000000");
+        if (isPublicationChange(ko!)) expect(ko.error?.code).toBe(919);
+        expect(isTestChange(ok!)).toBe(false);
+    });
+
+    /** «Probar webhook» del panel: firmada igual, con `test: true` */
+    it("reconoce una prueba del panel", () => {
+        const { body, headers } = delivery([{ ...aiPlanGenerated, test: true }]);
+        const [change] = handleWebhookRequest({ body, headers, secret: SECRET });
+        expect(isTestChange(change!)).toBe(true);
+        expect(isAiPlanChange(change!)).toBe(true);
     });
 
     it("cuenta los cuatro estados de cuenta como cambios de cuenta", () => {

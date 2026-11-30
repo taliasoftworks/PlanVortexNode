@@ -51,6 +51,8 @@ export type WebhookAlgorithm = keyof typeof WEBHOOK_SIGNATURE_HEADERS;
 export const WEBHOOK_EVENTS = [
     "new_account",
     "change_state_account",
+    "publication_published",
+    "publication_failed",
     "messages",
     "messaging_postbacks",
     "messaging_seen",
@@ -78,6 +80,8 @@ export interface AccountWebhookChangeBase {
      * PlanVortex por su cuenta, como `new_account`.
      */
     originalChange?: Record<string, unknown>;
+    /** Ver {@link isTestChange}: sólo en las pruebas que se mandan desde el panel */
+    test?: boolean;
 }
 
 /** Una cuenta se conectó, o cambió de estado: dejó de funcionar, se refrescó, se desconectó. */
@@ -147,6 +151,30 @@ export interface IntegrationErrorChange {
     provider: string;
     /** El código del catálogo de PlanVortex que dice qué pasó. Los de integraciones van del 2200 al 2299. */
     error_code: number;
+    /** Ver {@link isTestChange} */
+    test?: boolean;
+}
+
+/**
+ * Una publicación TERMINÓ: salió a la red (`publication_published`) o se quedó en `withErrors`
+ * (`publication_failed`). Llega tanto para las que se publican al momento como para las programadas
+ * cuando les toca y para los reintentos, así que ya no hace falta preguntar por una programada para
+ * saber si salió. Un reel que la red aún procesa no manda nada hasta que se resuelve.
+ *
+ * Sólo trae ids, el estado y, si falló, el primer error. El texto y los ficheros, con
+ * `pv.publications.get()`, que sigue diciendo cómo acabó si esta entrega se pierde.
+ */
+export interface PublicationChange extends AccountWebhookChangeBase {
+    field: "publication_published" | "publication_failed";
+    id_publication: string;
+    /** `sended` si salió, `withErrors` si falló. Siempre cuadra con `field`. */
+    state: "sended" | "withErrors";
+    /** Sólo en `publication_published`: el id de la publicación en la red */
+    external_identifier?: string;
+    /** Sólo en `publication_published`: cuándo salió */
+    publish_date?: string;
+    /** Sólo en `publication_failed`: el primero de `publication_errors`, sin su `data` */
+    error?: { code: number; message: string };
 }
 
 /**
@@ -178,6 +206,8 @@ export interface AiPlanChange {
     warnings: number;
     /** Sólo en `ai_plan_failed`: el mismo `code` y `message` que `AiPlan.error`. Su `data`, en el plan. */
     error?: { code: number; message: string };
+    /** Ver {@link isTestChange} */
+    test?: boolean;
 }
 
 /**
@@ -201,6 +231,7 @@ export interface UnknownWebhookChange {
  */
 export type WebhookChange =
     | AccountStateChange
+    | PublicationChange
     | MessageChange
     | MessageEchoChange
     | CommentChange
@@ -216,6 +247,21 @@ const MESSAGE_EVENTS = new Set<string>([
     "messaging_error",
 ]);
 const AI_PLAN_EVENTS = new Set<string>(["ai_plan_generated", "ai_plan_failed"]);
+const PUBLICATION_EVENTS = new Set<string>(["publication_published", "publication_failed"]);
+
+/** Una publicación salió o falló. Mira `field` (o `state`) para saber cuál. */
+export function isPublicationChange(change: WebhookChange): change is PublicationChange {
+    return PUBLICATION_EVENTS.has(change.field);
+}
+
+/**
+ * Una PRUEBA mandada desde «Probar webhook» en el panel, no un evento de verdad. Lleva `test: true`
+ * (y la cabecera `x-planvortex-test: 1`), está firmada igual que uno real y sus ids son inventados,
+ * salvo `id_organization`. Lo normal es contestar 200 y no hacer nada más con ella.
+ */
+export function isTestChange(change: WebhookChange): boolean {
+    return (change as { test?: unknown }).test === true;
+}
 
 /** Una cuenta se conectó o cambió de estado. */
 export function isAccountStateChange(change: WebhookChange): change is AccountStateChange {

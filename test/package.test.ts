@@ -85,6 +85,7 @@ describe("los webhooks", () => {
         const schemas = openapi.components.schemas;
         const fromSpec = [
             ...schemas.CommentsWebhookChange.properties.field.enum,
+            ...schemas.CommentsPublicationWebhookChange.properties.field.enum,
             ...schemas.CommentsIntegrationWebhookChange.properties.field.enum,
             ...schemas.CommentsAiPlanWebhookChange.properties.field.enum,
         ];

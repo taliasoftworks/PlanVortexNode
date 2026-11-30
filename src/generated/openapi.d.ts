@@ -207,7 +207,7 @@ export interface paths {
          *
          *     **The identifier has a format** (error 533): lowercase letters, numbers, `.`, `-` and `_`, starting with a letter or a number, 3 to 64 characters. Pick it carefully — it cannot be changed later (error 547).
          *
-         *     Every URL is validated: a bad entry in `allowed_domains` answers 531, in `redirect_urls` 532, and a bad `webhook_url` answers 535.
+         *     Every URL is validated: a bad entry in `allowed_domains` answers 531, in `redirect_urls` 532, and a bad `webhook_url` answers 535. A `webhook_url` must be `https://` and point to a public address; the 535 says why in `data.reason` (`not_a_url`, `protocol`, `https_required`, `credentials` or `local_address`).
          *
          *     **The secret is not in the response.** Read it with `GET /clients/{id_client}/apps/{id_app}/secret`.
          *
@@ -236,11 +236,9 @@ export interface paths {
         get: operations["getClientApp"];
         /**
          * Update an app
-         * @description Replaces the app's configuration. **Every field is overwritten with what you send**, so a `redirect_urls` you leave out becomes an empty list — send the whole object, not a patch.
+         * @description Updates the app's configuration. `name` is required. `allowed_domains`, `redirect_urls` and `webhook_url` are **kept when you leave them out**: to remove the webhook, send `webhook_url: null` or `""`. Until 28 November 2026 an update without `webhook_url` turned the webhook off; it no longer does.
          *
-         *     Changing `webhook_url` takes effect on the next event; there is no verification handshake.
-         *
-         *     **It replaces every field with what the body carries.** `name`, `keycloak_client_idenfifier`, `allowed_domains`, `redirect_urls` and `webhook_url` are all written as sent, so omitting one erases it — sending an update without `webhook_url` turns the webhook off. Read the app first and send it back whole.
+         *     Changing `webhook_url` takes effect on the next event; there is no verification handshake. A new or changed URL must be `https://` and point to a public address (error 535, with the reason in `data.reason`). To check it end to end, use «Test webhook» in the app's form in the dashboard.
          *
          *     **`keycloak_client_idenfifier` is the one field that is NOT overwritten.** Sending a different one answers `ERROR_CODE_547` and nothing is written: it is the `client_id` your integration authenticates with, and renaming it would lock out everything already asking for tokens with the old one. Send it unchanged, or leave it out. If you need a different identifier, create another app.
          *
@@ -2829,15 +2827,19 @@ export interface webhooks {
          * A change happened (notification to your app)
          * @description PlanVortex `POST`s to the `webhook_url` of your client app when something happens. **The body is an array of changes**, and each one carries `field` telling you what it is — switch on it and ignore what you do not handle, because the list grows with the product.
          *
-         *     Three shapes travel in that array. A change on an **account** (`WebhookChange`) always carries `id_account`, `id_organization` and `social_network`. A change on an **integration** (`IntegrationWebhookChange`) and the end of an **AI plan** (`AiPlanWebhookChange`) carry none of those, because they hang off the organization and not off any account.
+         *     Four shapes travel in that array. A change on an **account** (`WebhookChange`) always carries `id_account`, `id_organization` and `social_network`. A **publication** that finished (`PublicationWebhookChange`) carries those three plus `id_publication`. A change on an **integration** (`IntegrationWebhookChange`) and the end of an **AI plan** (`AiPlanWebhookChange`) carry neither `id_account` nor `social_network`, because they hang off the organization and not off any account.
          *
-         *     The events delivered today are `new_account`, `change_state_account`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`.
+         *     The events delivered today are `new_account`, `change_state_account`, `publication_published`, `publication_failed`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`.
+         *
+         *     **Messages and comments need a paid plan.** `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes` and `comments` are only sent while the client is on an active paid plan: on the free plan, or after a payment fails, they are not sent at all. Every other event goes out on every plan.
          *
          *     ### Comments
          *
          *     `field: "comments"` is the one for this section, and the comment itself travels in **`commentObj`** — a property of its own, never in `messageObj`. That is deliberate: a comment is not a message, it has no contact and it hangs off a publication. A consumer that only understands messages sees `commentObj` as absent and ignores the change, which is exactly what should happen.
          *
-         *     **Which networks arrive this way:** Facebook and Instagram, because Meta pushes them, and TikTok, which pushes them within a few minutes. YouTube, LinkedIn and Google Business have no comment webhook, so those are polled by a background job and appear in the inbox within a few hours rather than instantly. X is polled too, and only when the organization turns it on, because reading replies there is billed per unit.
+         *     **Every network with comments sends this event.** Facebook, Instagram, TikTok and Telegram push their comments to PlanVortex, so they arrive within seconds or a few minutes. YouTube, LinkedIn, X, Discord, Bluesky, Threads and Google Business are read by a background job, so their comments arrive when that job finds them (each publication every three hours during its first two days, every twelve hours for the rest of its first week and once a day after that, up to a month; a Google Business listing every six hours; a Discord channel every five minutes), or earlier if someone opens that thread in the dashboard or through the API. X is read only when the organization turns it on, because reading replies there is billed per unit.
+         *
+         *     Three things never arrive as `comments`: your own replies; a comment older than seven days that PlanVortex sees for the first time; and the first read of a Google Business listing or a Discord channel, which brings its whole history. Those are in the inbox anyway.
          *
          *     **Meta repeats deliveries.** The same comment can arrive more than once; the backend is idempotent about it and so should you be — deduplicate on `commentObj.external_id`.
          *
@@ -2849,11 +2851,32 @@ export interface webhooks {
          *
          *     The event goes to **every** app of the client that has a `webhook_url`, not only to the one that created the plan. And it is not retried: if your endpoint was down when the plan finished, the `GET` still tells you how it ended, so on startup read the plans you were waiting for.
          *
+         *     ### Publications
+         *
+         *     `publication_published` and `publication_failed` say that a publication has **finished**: it went out to the network, or it ended in `withErrors`. They are sent for every publication, the ones published on the spot, the scheduled ones when their time comes and the retries, so you no longer need to poll a scheduled publication to know whether it went out. A reel that the network is still processing (`publishing`) sends nothing until it is resolved.
+         *
+         *     The change carries ids, the `state` and, when it went out, `external_identifier` (the id on the network) and `publish_date`. When it failed, `error` carries the first of `publication_errors` with its `code` and `message`. The text and the files are in `GET /organizations/{id_organization}/publish/{id_publication}`. These two events go out on every plan.
+         *
          *     ### WhatsApp replies sent from the phone
          *
          *     A WhatsApp number can work in the **WhatsApp Business app** on a phone and in PlanVortex at the same time. What the business sends from the app arrives as `field: "message_echoes"`, with the message in `messageObj` as one of **ours**: `contact_id` is the person it was sent to and `from_contact_id` is absent. Store it in the thread; do not answer it. It does not open WhatsApp's 24-hour window.
          *
          *     When a contact edits or deletes a message, or anyone reacts to one, no event is sent: the message itself changes, and the next read returns it with `edit_date`, `deleted_date` or its `reactions`.
+         *
+         *     ### The URL, and what your endpoint has to answer
+         *
+         *     - A **new or changed** `webhook_url` must be `https://` and point to a public address. `localhost`, a private IP or a name without a domain answers error 535 with `data.reason` (`not_a_url`, `protocol`, `https_required`, `credentials` or `local_address`). To test on your machine, use a tunnel (ngrok, Cloudflare Tunnel) and save its https URL.
+         *     - Answer with any **2xx within 10 seconds**. After 10 seconds the connection is closed. Answer first and process the event afterwards.
+         *     - **Redirects are not followed.** A 3xx counts as a failed delivery: save the final URL.
+         *     - Every delivery carries `User-Agent: PlanVortex-Webhooks/1.0`.
+         *
+         *     ### Testing from the dashboard
+         *
+         *     The form of each app in the dashboard has a **«Test webhook»** section. It sends an example of the event you choose to the saved `webhook_url`, signed with the app's secret like a real event, and shows what your server answered: the status code, the time it took and the first kilobyte of the body. A test carries `test: true` in the change and the header `x-planvortex-test: 1`, and only goes to that app.
+         *
+         *     The same section lists the app's **recent deliveries** (real events and tests from the last seven days) with the status your server answered, or why it could not be reached. The content of the events is not kept.
+         *
+         *     A step-by-step guide, with signature checks in Node, Python and PHP and what to look at when nothing arrives, is at https://planvortex.com/en/resources/social-media-webhooks.
          *
          *     ### Verifying the signature
          *
@@ -2988,7 +3011,7 @@ export interface components {
             /** @description `true` when the account was already connected before this authorization (a reconnection). Confirming it takes no slot of the plan. */
             already_enabled: boolean;
         };
-        AccountsMetricList: ("page_total_actions" | "page_call_phone_clicks_logged_in_unique" | "page_get_directions_clicks_logged_in_unique" | "page_website_clicks_logged_in_unique" | "page_post_engagements" | "page_consumptions_unique" | "page_negative_feedback" | "page_negative_feedback_unique" | "page_fans_online_per_day" | "page_impressions" | "page_impressions_unique" | "page_impressions_paid" | "page_impressions_paid_unique" | "page_impressions_organic_v2" | "page_impressions_organic_unique_v2" | "page_impressions_viral" | "page_impressions_viral_unique" | "page_impressions_nonviral" | "page_impressions_nonviral_unique" | "page_posts_impressions" | "page_posts_impressions_unique" | "page_posts_impressions_paid" | "page_posts_impressions_paid_unique" | "page_posts_impressions_organic" | "page_posts_impressions_organic_unique" | "page_posts_served_impressions_organic_unique" | "page_posts_impressions_viral" | "page_posts_impressions_viral_unique" | "page_posts_impressions_nonviral" | "page_posts_impressions_nonviral_unique" | "impressions" | "reach" | "total_interactions" | "accounts_engaged" | "likes" | "comments" | "saves" | "shares" | "replies" | "follows_and_unfollows" | "profile_links_taps" | "website_clicks" | "profile_views" | "paidFollowers" | "organicFollowerGain" | "careersPageBannerPromoClicks" | "careersPagePromoLinksClicks" | "careersPageEmployeesClicks" | "careersPageJobsClicks" | "careersPageViewsUnique" | "careersPageViews" | "overviewPageViewsUnique" | "overviewPageViews" | "allPageViews" | "follows" | "share" | "views")[];
+        AccountsMetricList: ("page_total_actions" | "page_call_phone_clicks_logged_in_unique" | "page_get_directions_clicks_logged_in_unique" | "page_website_clicks_logged_in_unique" | "page_post_engagements" | "page_consumptions_unique" | "page_negative_feedback" | "page_negative_feedback_unique" | "page_fans_online_per_day" | "page_impressions" | "page_impressions_unique" | "page_impressions_paid" | "page_impressions_paid_unique" | "page_impressions_organic_v2" | "page_impressions_organic_unique_v2" | "page_impressions_viral" | "page_impressions_viral_unique" | "page_impressions_nonviral" | "page_impressions_nonviral_unique" | "page_posts_impressions" | "page_posts_impressions_unique" | "page_posts_impressions_paid" | "page_posts_impressions_paid_unique" | "page_posts_impressions_organic" | "page_posts_impressions_organic_unique" | "page_posts_served_impressions_organic_unique" | "page_posts_impressions_viral" | "page_posts_impressions_viral_unique" | "page_posts_impressions_nonviral" | "page_posts_impressions_nonviral_unique" | "impressions" | "reach" | "total_interactions" | "accounts_engaged" | "likes" | "comments" | "saves" | "shares" | "replies" | "follows_and_unfollows" | "profile_links_taps" | "website_clicks" | "profile_views" | "organicFollowerGain" | "paidFollowers" | "impressionCount" | "uniqueImpressionsCount" | "clickCount" | "likeCount" | "commentCount" | "shareCount" | "allPageViews" | "allPageViewsUnique" | "overviewPageViews" | "overviewPageViewsUnique" | "customButtonClicks" | "careersPageViews" | "follows" | "share" | "views")[];
         /** @description A metric series for one account, already grouped. `group` says what each row covers: a range of 31 days or less is grouped by day, up to 720 by month, and beyond that by year. */
         AccountsMetricModel: {
             /** @enum {string} */
@@ -2996,8 +3019,13 @@ export interface components {
             /** @description One row per metric and per group. Empty when nothing was measured in the range. */
             stats: {
                 /**
+                 * @description How the days of the group were put together. `sum` for what happens every day (impressions, page views, followers gained). `last` for a running total (followers): adding up thirty snapshots of 15 followers would say 450.
+                 * @enum {string}
+                 */
+                aggregation?: "sum" | "last";
+                /**
                  * Format: date-time
-                 * @description First measurement of the group, which is what dates the row.
+                 * @description First measurement of the group: the moment its first measured day ENDED, so the midnight after it. To place the row on a chart use `period`.
                  */
                 date: string;
                 /** @enum {string} */
@@ -3006,7 +3034,12 @@ export interface components {
                 group_value: number;
                 /** @description The metric's RAW name, the one the network publishes — the same names `GET .../metric_list` returns. */
                 name: string;
-                /** @description Sum of the measurements in the group. */
+                /**
+                 * @description The day, month or year that was measured, matching `group`: `2026-11-24`, `2026-11` or `2026`.
+                 * @example 2026-11-24
+                 */
+                period?: string;
+                /** @description The value of the group, already put together as `aggregation` says. Rows with `sum` can be added up across groups; rows with `last` cannot. */
                 value: number;
             }[];
         };
@@ -3561,7 +3594,9 @@ export interface components {
              *
              *     **The body is an array of changes, not a single object**, and it carries two signature headers computed with this app's secret over the **raw** body: `x-hub-signature` (`sha1=<hex>`) and `x-hub-signature-256` (`sha256=<hex>`). Verify against the bytes you received — parsing the JSON and re-serialising it changes them and the signature will not match.
              *
-             *     The events delivered today are `new_account`, `change_state_account`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`. The payload is documented in the `comments` specification. **Every** app of the client that has a `webhook_url` receives every event, not only the app whose call caused it: with two apps, each event arrives twice. Delivery is best effort: PlanVortex does not retry a webhook that fails.
+             *     The events delivered today are `new_account`, `change_state_account`, `publication_published`, `publication_failed`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`. Messages and comments are only sent on an active paid plan. The payload is documented in the `comments` specification.
+             *
+             *     Your endpoint has to answer a 2xx within 10 seconds, and redirects are not followed. The dashboard can send a signed test of any event to this URL («Test webhook», with `test: true` in the change) and lists the app's recent deliveries. **Every** app of the client that has a `webhook_url` receives every event, not only the app whose call caused it: with two apps, each event arrives twice. Delivery is best effort: PlanVortex does not retry a webhook that fails.
              */
             webhook_url?: string;
         };
@@ -3581,7 +3616,7 @@ export interface components {
             name: string;
             /** @description URLs the connect flow is allowed to come back to. A `redirect_uri` that is not in this list is refused when issuing a temporal connect token (error 532). */
             redirect_urls?: string[];
-            /** @description Where PlanVortex posts events. Has to be a valid URL (error 535). See `ClientApp.webhook_url` for what arrives and how it is signed. */
+            /** @description Where PlanVortex posts events. It must be an `https://` URL that points to a public address (error 535, with the reason in `data.reason`): `localhost`, a private IP or a name without a domain are refused. Send `null` or `""` to remove it. See `ClientApp.webhook_url` for what arrives and how it is signed. */
             webhook_url?: string;
         };
         /** @description The error shape of the token endpoint, and **only** of the token endpoint. Every other endpoint in the API answers with `Error` instead. */
@@ -3882,6 +3917,8 @@ export interface components {
              * @enum {string}
              */
             template: "standard" | "from_images" | "from_text" | "from_catalog" | "campaign";
+            /** @description Only present on a **test** delivery, sent with the «Test webhook» button of the dashboard. A real event never carries it. A test also carries the header `x-planvortex-test: 1`, and its ids are made up except `id_organization`, which is a real organization of yours. */
+            test?: boolean;
             /** @description How many draft publications the plan holds. A failed plan can still hold the drafts of its failed attempt; retrying it discards them. */
             total_publications: number;
             /** @description **How many** non-blocking notices the plan has, not the notices themselves: those are in `AiPlan.warnings`. Above zero the plan is still generated and usable. */
@@ -4018,6 +4055,52 @@ export interface components {
             id_organization: string;
             /** @description `google_drive` or `rss` today. **This list grows**: treat it as an open enumeration. */
             provider: string;
+            /** @description Only present on a **test** delivery, sent with the «Test webhook» button of the dashboard. A real event never carries it. A test also carries the header `x-planvortex-test: 1`, and its ids are made up except `id_organization`, which is a real organization of yours. */
+            test?: boolean;
+        };
+        /**
+         * @description One change in the array PlanVortex posts to your app's `webhook_url`, when a **publication finished**: `publication_published` when it went out to the network, `publication_failed` when it ended in `withErrors`.
+         *
+         *     It carries ids, the state and, on failure, the first error. Read the publication itself with `GET /organizations/{id_organization}/publish/{id_publication}`, which stays the source of truth if a delivery is lost.
+         * @example {
+         *       "field": "publication_published",
+         *       "id_publication": "6748c2a1f0e4b7a91c3d5e20",
+         *       "id_organization": "6748c2a1f0e4b7a91c3d5e10",
+         *       "id_account": "6748c2a1f0e4b7a91c3d5e11",
+         *       "social_network": "instagram",
+         *       "state": "sended",
+         *       "external_identifier": "17890000000000000",
+         *       "publish_date": "2026-11-28T09:00:04.000Z"
+         *     }
+         */
+        CommentsPublicationWebhookChange: {
+            /** @description Only in `publication_failed`: the first entry of `publication_errors`, without its `data`. */
+            error?: components["schemas"]["CommentsPublicationWebhookError"];
+            /** @description Only in `publication_published`: the publication's id on the network. */
+            external_identifier?: string;
+            /** @enum {string} */
+            field: "publication_published" | "publication_failed";
+            id_account: string;
+            id_organization: string;
+            id_publication: string;
+            /**
+             * Format: date-time
+             * @description Only in `publication_published`: when it went out.
+             */
+            publish_date?: string;
+            social_network: components["schemas"]["SocialNetwork"];
+            /**
+             * @description `sended` when it went out, `withErrors` when it failed.
+             * @enum {string}
+             */
+            state: "sended" | "withErrors";
+            /** @description Only present on a **test** delivery, sent with the «Test webhook» button of the dashboard. A real event never carries it. A test also carries the header `x-planvortex-test: 1`, and its ids are made up except `id_organization`, which is a real organization of yours. */
+            test?: boolean;
+        };
+        /** @description Why a publication failed: the first entry of its `publication_errors`, without its `data`. The `code` is from the PlanVortex error catalogue. */
+        CommentsPublicationWebhookError: {
+            code: number;
+            message: string;
         };
         /** @description The coarse gates of one network */
         CommentsSocialCapabilities: {
@@ -4049,7 +4132,7 @@ export interface components {
         /**
          * @description One change in the array PlanVortex posts to your app's `webhook_url`, when the change concerns a social **account**.
          *
-         *     An integration that stopped working has a shape of its own (`IntegrationWebhookChange`), and so does an AI plan that finished (`AiPlanWebhookChange`). One delivery can mix them. Switch on `field`, and ignore what you do not handle.
+         *     A publication that finished has a shape of its own (`PublicationWebhookChange`), and so do an integration that stopped working (`IntegrationWebhookChange`) and an AI plan that finished (`AiPlanWebhookChange`). One delivery can mix them. Switch on `field`, and ignore what you do not handle.
          */
         CommentsWebhookChange: {
             /** @description The comment. Present only when `field` is `comments`, and absent even then if the author deleted a comment we had never seen. */
@@ -4082,6 +4165,8 @@ export interface components {
                 [key: string]: unknown;
             };
             social_network: components["schemas"]["SocialNetwork"];
+            /** @description Only present on a **test** delivery, sent with the «Test webhook» button of the dashboard. A real event never carries it. A test also carries the header `x-planvortex-test: 1`, and its ids are made up except `id_organization`, which is a real organization of yours. */
+            test?: boolean;
         };
         /** @description A person the organization exchanges messages with. The same contact can be reachable on several channels — that is what `social_identifiers` is. */
         Contact: {
@@ -12973,11 +13058,11 @@ export interface operations {
                  *       }
                  *     ]
                  */
-                "application/json": (components["schemas"]["CommentsWebhookChange"] | components["schemas"]["CommentsIntegrationWebhookChange"] | components["schemas"]["CommentsAiPlanWebhookChange"])[];
+                "application/json": (components["schemas"]["CommentsWebhookChange"] | components["schemas"]["CommentsPublicationWebhookChange"] | components["schemas"]["CommentsIntegrationWebhookChange"] | components["schemas"]["CommentsAiPlanWebhookChange"])[];
             };
         };
         responses: {
-            /** @description Your endpoint acknowledged the delivery. PlanVortex does not retry: a delivery that fails is logged and dropped, so treat the inbox endpoints as the way to catch up on anything you missed. */
+            /** @description Your endpoint acknowledged the delivery with a 2xx within 10 seconds. Redirects are not followed. PlanVortex does not retry: a delivery that fails is logged and dropped, so treat the inbox endpoints as the way to catch up on anything you missed. The dashboard shows each app's recent deliveries. */
             200: {
                 headers: {
                     [name: string]: unknown;
