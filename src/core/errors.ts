@@ -32,7 +32,9 @@ export const PLANVORTEX_ERROR_RANGES: readonly PlanVortexErrorRange[] = [
     //716: la sesion de Bluesky la esta renovando otro proceso. Es temporal, y fuera de familia no
     //habia forma de saber que la respuesta es reintentar.
     { from: 700, to: 716, family: "account" },
-    { from: 800, to: 810, family: "file" },
+    //811-812: la marca de IA de un fichero (fase 39 del servidor): desmarcar lo que genero el
+    //planificador y una declaracion que no es ni true ni false.
+    { from: 800, to: 812, family: "file" },
     //El techo sube con el catalogo del servidor, y subir tarde no da un error: da un consejo
     //equivocado. Los codigos de Bluesky, Discord, Telegram y Threads (961-977) y los dos frenos
     //de ritmo de la fase de publicaciones ilimitadas (978, 979) nacieron por encima de 960 y
@@ -145,7 +147,7 @@ export class AuthError extends PlanVortexError {}
 export class UserError extends PlanVortexError {}
 /** 700-716 — cuentas sociales: desconectada, sin permisos en la red, sin refrescar. */
 export class AccountError extends PlanVortexError {}
-/** 800-810 — ficheros: formato no admitido, demasiado grande, conversión fallida. */
+/** 800-812 — ficheros: formato no admitido, demasiado grande, conversión fallida, y la marca de IA (811, 812). */
 export class FileError extends PlanVortexError {}
 /** 900-996 — publicaciones, incluidos los límites por red (caracteres, imágenes, duración), los
  * dos frenos de ritmo —978 (demasiado rápido en esta cuenta) y 979 (tope diario de esa red)—, los

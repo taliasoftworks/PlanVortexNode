@@ -257,11 +257,16 @@ describe("los tipos publicos", () => {
      */
     it("dicen que es de IA, en la imagen y en la publicacion", () => {
         const origen: AiImageOrigin = {
+            source: "planvortex",
             provider: "openrouter",
             model: "google/gemini-3.1-flash-image",
             generated_at: "2026-09-30T09:00:00.000Z",
         };
         const marcada: PublicationAiGenerated = { text: true, image: false };
+        //Fase 39: lo declarado y lo detectado no traen proveedor ni modelo
+        const declarado: AiImageOrigin = { source: "user", tool: "ElevenLabs" };
+        const detectado: AiImageOrigin = { source: "detected", found_in: "c2pa", digital_source_type: "compositeWithTrainedAlgorithmicMedia" };
+        expect([declarado.source, detectado.source]).toEqual(["user", "detected"]);
 
         expectTypeOf<Upload["ai_generated"]>().toEqualTypeOf<AiImageOrigin | undefined>();
         expectTypeOf<Publication["ai_generated"]>().toEqualTypeOf<PublicationAiGenerated | undefined>();

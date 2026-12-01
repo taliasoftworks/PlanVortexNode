@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-01
+
+### Added
+
+- **Declare that a file is made or edited with AI.** `uploads.create()` takes `ai_generated` and
+  `ai_tool`, `uploads.update()` marks and unmarks a file already uploaded, and `uploads.import()`
+  takes them for the whole batch or per file. TikTok receives the mark as `is_aigc`. Leave
+  `ai_generated` out and the file decides: one whose C2PA manifest or IPTC metadata says it was
+  generated or edited with AI is stored marked.
+- `AiImageOrigin` has `source` (`planvortex`, `user` or `detected`), `tool`, `found_in`,
+  `digital_source_type` and `marked_at`. `provider`, `model` and `generated_at` are only set on
+  what the PlanVortex planner generated, which cannot be unmarked (error `811`, a `FileError`).
+- New types `AiDeclaration` and `UploadInput`.
+
+### Changed
+
+- With `uploads.update()`, the server now only changes `cover_offset` when you send it. It used to
+  be written every time, so leaving it out cleared it.
+- `FileError` covers 800-812.
+
 ## [0.25.0] - 2026-11-28
 
 ### Added

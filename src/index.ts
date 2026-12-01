@@ -76,7 +76,7 @@ export type {
     OrganizationPlanInput,
 } from "./resources/organizations.js";
 export type { PublicationListOptions, PublicationRetryResult } from "./resources/publications.js";
-export type { ImportError, ImportFileInput, ImportResult, UploadUpdate } from "./resources/uploads.js";
+export type { AiDeclaration, ImportError, ImportFileInput, ImportResult, UploadInput, UploadUpdate } from "./resources/uploads.js";
 
 export { AccountsResource } from "./resources/accounts.js";
 export { AiPlansResource } from "./resources/ai_plans.js";

@@ -497,14 +497,15 @@ export type Upload = Override<
 export type FileProperties = Schemas["FileProperties"];
 
 /**
- * De que modelo salio una imagen: el `ai_generated` de un {@link Upload}. **Solo lo llevan las
- * imagenes que genero la IA** —nunca una foto subida, ni la de un producto de una tienda— y no se
- * puede editar.
+ * Que un fichero esta hecho o retocado con IA, y quien lo dice: el `ai_generated` de un {@link Upload}.
+ * `source` es `planvortex` (lo genero el planificador; no se puede quitar), `user` (lo declaro quien
+ * lo subio) o `detected` (el propio fichero lo decia al subirlo, en su C2PA o en su XMP de IPTC).
+ * Ausente = nadie dice que lo sea. Se marca y se desmarca con `uploads.update(..., { ai_generated })`.
  *
  * Es lo que necesitas para cumplir TU parte del AI Act: el articulo 50.4 obliga a quien publica a
  * avisar a su audiencia cuando una imagen generada puede pasar por real, y con este campo pintas la
- * etiqueta en tu producto. La marca en el propio fichero (C2PA, IPTC y SynthID con el modelo por
- * defecto) la pone PlanVortex; el C2PA no sobrevive a un recorte, el IPTC si.
+ * etiqueta en tu producto. TikTok lo recibe como `is_aigc`, y al recortar una imagen PlanVortex
+ * repone el IPTC; el C2PA no sobrevive a un recorte.
  */
 export type AiImageOrigin = Schemas["AiImageOrigin"];
 

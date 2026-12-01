@@ -20,8 +20,25 @@ import type { PageOptions } from "../core/pagination.js";
 import { iteratePages } from "../core/pagination.js";
 import type { Paginated, Upload } from "../types.js";
 
+/**
+ * Si un fichero está hecho o retocado con IA. **Ausente = que decida el fichero**: si trae la marca
+ * en sus metadatos (un manifiesto C2PA o el XMP de IPTC que dejan Gemini, ChatGPT o Firefly), el
+ * servidor lo guarda marcado como `detected`. `true` lo declara (`source: "user"`) y `false` dice
+ * que no lo es aunque el fichero diga otra cosa.
+ *
+ * Por eso no mandes `false` «por defecto»: taparías la marca que traiga el fichero.
+ */
+export interface AiDeclaration {
+    ai_generated?: boolean | undefined;
+    /** La herramienta, si la sabes («ElevenLabs»). Hasta 100 caracteres. */
+    ai_tool?: string | undefined;
+}
+
+/** Lo que se sube: el fichero y, si quieres, si está hecho con IA. */
+export interface UploadInput extends FileInput, AiDeclaration {}
+
 /** Un fichero de una integración que se quiere traer a la biblioteca. */
-export interface ImportFileInput {
+export interface ImportFileInput extends AiDeclaration {
     /** Identificador del fichero en el proveedor (el id del fichero en Drive). */
     external_id: string;
     /** Nombre que enseñó el selector. Se usa para el nombre visible y para decir cuál falló. */
@@ -48,18 +65,22 @@ export interface ImportResult {
     errors: ImportError[];
 }
 
-/** Los ajustes de portada de un vídeo. Lo único que un upload deja cambiar. */
-export interface UploadUpdate {
+/**
+ * Lo que un upload deja cambiar: la portada de un vídeo y si está hecho con IA. Sólo cambia lo
+ * que mandes.
+ *
+ * `ai_generated: false` quita la marca, salvo en lo que generó el planificador de PlanVortex
+ * (`source: "planvortex"`), que no se puede desmarcar (error `811`).
+ */
+export interface UploadUpdate extends AiDeclaration {
     /**
      * Identificador de OTRO upload, que tiene que ser una imagen, para usarlo de portada.
      * Reemplazar una portada borra la anterior.
      */
     cover_image?: string | undefined;
     /**
-     * Momento del vídeo, en milisegundos, que se usa de fotograma de portada.
-     *
-     * CUIDADO: **se escribe siempre**, así que omitirlo borra el valor guardado. Si sólo quieres
-     * cambiar `cover_image`, manda también el `cover_offset` que ya tenía.
+     * Momento del vídeo, en milisegundos, que se usa de fotograma de portada. Sólo cambia si lo
+     * mandas (hasta diciembre de 2026 se escribía siempre y omitirlo lo borraba).
      */
     cover_offset?: number | undefined;
 }
@@ -73,10 +94,21 @@ export class UploadsResource extends Resource {
      * ```ts
      * await pv.uploads.create(orgId, { file: "./hogaza.jpg" });
      * await pv.uploads.create(orgId, { file: bytes, filename: "hogaza.jpg" });
+     * // hecho con IA: TikTok lo recibe como `is_aigc`
+     * await pv.uploads.create(orgId, { file: "./promo.mp4", ai_generated: true, ai_tool: "ElevenLabs" });
      * ```
+     *
+     * Sin `ai_generated`, decide el fichero: si trae la marca de IA en sus metadatos, vuelve con
+     * `ai_generated.source === "detected"` (ver {@link AiDeclaration}).
      */
-    async create(idOrganization: string, input: FileInput, options: RequestOptions = {}): Promise<Upload> {
+    async create(idOrganization: string, input: UploadInput, options: RequestOptions = {}): Promise<Upload> {
         const form = await buildUploadForm(input);
+        if (input.ai_generated !== undefined) {
+            form.append("ai_generated", String(input.ai_generated));
+        }
+        if (input.ai_tool) {
+            form.append("ai_tool", input.ai_tool);
+        }
         return this.postOne<Upload>(
             `/organizations/${requireId(idOrganization, "idOrganization")}/uploads`,
             "upload",
@@ -113,7 +145,14 @@ export class UploadsResource extends Resource {
         return this.getOne<Upload>(this.path(idOrganization, idUpload), "upload", undefined, options);
     }
 
-    /** Cambia la portada de un vídeo. Ojo con `cover_offset`: se escribe siempre (ver arriba). */
+    /**
+     * Cambia la portada de un vídeo o la marca de IA. Marcar o desmarcar recalcula también
+     * `ai_generated.image` de las publicaciones que lo usan y aún no han salido.
+     *
+     * ```ts
+     * await pv.uploads.update(orgId, uploadId, { ai_generated: true });
+     * ```
+     */
     async update(
         idOrganization: string,
         idUpload: string,
@@ -147,16 +186,26 @@ export class UploadsResource extends Resource {
      * La respuesta es PARCIAL a propósito: mira `errors` aunque `uploads` traiga algo — de seis
      * ficheros pueden entrar cuatro. Un `2204` significa que el proveedor no da los bytes: un
      * documento nativo de Google no tiene fichero que descargar.
+     *
+     * `ai_generated` y `ai_tool` en `options` valen para toda la tanda; cada fichero puede traer
+     * los suyos, que mandan.
      */
     async import(
         idOrganization: string,
         idIntegration: string,
         files: readonly ImportFileInput[],
-        options: RequestOptions = {},
+        options: AiDeclaration & RequestOptions = {},
     ): Promise<ImportResult> {
+        const body: Record<string, unknown> = { id_integration: requireId(idIntegration, "idIntegration"), files };
+        if (options.ai_generated !== undefined) {
+            body.ai_generated = options.ai_generated;
+        }
+        if (options.ai_tool) {
+            body.ai_tool = options.ai_tool;
+        }
         return this.httpPost<ImportResult>(
             `/organizations/${requireId(idOrganization, "idOrganization")}/uploads/import`,
-            { id_integration: requireId(idIntegration, "idIntegration"), files },
+            body,
             options,
         );
     }

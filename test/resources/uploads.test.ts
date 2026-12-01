@@ -137,6 +137,59 @@ describe("uploads: el resto", () => {
     });
 
     /**
+     * Fase 39 del servidor: la marca de IA viaja como dos campos de texto del multipart. Sin ella
+     * NO se manda nada, porque un `false` taparía la marca que traiga el propio fichero.
+     */
+    it("manda ai_generated y ai_tool en el multipart cuando se declaran", async () => {
+        const calls = api.mock("post", `/organizations/${ORG_ID}/uploads`, { upload });
+        const pv = api.client();
+
+        await pv.uploads.create(ORG_ID, { file: imagePath, ai_generated: true, ai_tool: "ElevenLabs" });
+
+        expect(calls[0]?.form).toEqual([
+            { name: "file", filename: "hogaza.jpg", type: "image/jpeg", size: 8 },
+            { name: "ai_generated", value: "true" },
+            { name: "ai_tool", value: "ElevenLabs" },
+        ]);
+    });
+
+    it("manda `false` cuando se dice que no, y nada cuando no se dice", async () => {
+        const calls = api.mock("post", `/organizations/${ORG_ID}/uploads`, { upload });
+        const pv = api.client();
+
+        await pv.uploads.create(ORG_ID, { file: imagePath, ai_generated: false });
+        await pv.uploads.create(ORG_ID, { file: imagePath });
+
+        expect(calls[0]?.form?.map((part) => part.name)).toEqual(["file", "ai_generated"]);
+        expect(calls[0]?.form?.[1]?.value).toBe("false");
+        expect(calls[1]?.form?.map((part) => part.name)).toEqual(["file"]);
+    });
+
+    it("marca y desmarca un fichero ya subido por PUT", async () => {
+        const calls = api.mock("put", `/organizations/${ORG_ID}/uploads/${UPLOAD_ID}`, { upload });
+        const pv = api.client();
+
+        await pv.uploads.update(ORG_ID, UPLOAD_ID, { ai_generated: true, ai_tool: "Suno" });
+        await pv.uploads.update(ORG_ID, UPLOAD_ID, { ai_generated: false });
+
+        expect(calls.map((call) => call.body)).toEqual([{ ai_generated: true, ai_tool: "Suno" }, { ai_generated: false }]);
+    });
+
+    it("la importación lleva la marca de la tanda y la de cada fichero", async () => {
+        const calls = api.mock("post", `/organizations/${ORG_ID}/uploads/import`, { uploads: [upload], errors: [] });
+        const pv = api.client();
+
+        await pv.uploads.import(ORG_ID, "int-1", [{ external_id: "drive-1", ai_generated: false }], { ai_generated: true, ai_tool: "Midjourney" });
+
+        expect(calls[0]?.body).toEqual({
+            id_integration: "int-1",
+            files: [{ external_id: "drive-1", ai_generated: false }],
+            ai_generated: true,
+            ai_tool: "Midjourney",
+        });
+    });
+
+    /**
      * La importación responde PARCIAL a propósito: de seis ficheros pueden entrar cuatro, y hay
      * que poder decir cuál falló. La librería no convierte `errors` en una excepción.
      */

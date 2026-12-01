@@ -69,6 +69,8 @@ const pv = new PlanVortex({
 const { data: accounts } = await pv.accounts.list(orgId, { capability: "publications" });
 
 // A path is the form that does not read the file into memory. A Buffer or a Blob also work.
+// Made with AI? Add `ai_generated: true`: TikTok then shows its AI label. Leave it out and the
+// file decides: one whose metadata says it was generated with AI comes back marked "detected".
 const upload = await pv.uploads.create(orgId, { file: "./hogaza.jpg" });
 
 const publication = await pv.publications.create(orgId, accounts[0]._id, {
@@ -440,7 +442,7 @@ if you would rather branch on `error.family`.
 | 500-554              | Authentication, tokens, permissions, client apps                                     | `AuthError`         |
 | 601-612              | Users                                                                                | `UserError`         |
 | 700-716              | Social accounts — disconnected, revoked, no slot left                                | `AccountError`      |
-| 800-810              | Files                                                                                | `FileError`         |
+| 800-812              | Files, and the AI mark of a file (811, 812)                                          | `FileError`         |
 | 900-996              | Publications, every per-network limit, the two rate brakes, Slack and Pinterest      | `PublicationError`  |
 | 1000-1003            | General                                                                              | `PlanVortexError`   |
 | 1100-1111            | Organizations                                                                        | `OrganizationError` |
