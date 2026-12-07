@@ -98,7 +98,7 @@ export class PlanVortex {
     readonly messages: MessagesResource;
     /** La agenda: la gente con la que se cruzan mensajes. */
     readonly contacts: ContactsResource;
-    /** Catálogos de Meta Commerce. Sólo Facebook e Instagram. */
+    /** Catálogos de Meta Commerce. Sólo páginas de Facebook. */
     readonly products: ProductsResource;
     /** Google Drive y RSS: de dónde saca material la organización. */
     readonly integrations: IntegrationsResource;

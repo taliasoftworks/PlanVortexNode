@@ -1247,7 +1247,7 @@ export interface paths {
          * List products
          * @description The products of a catalogue, or a single product when `product_id` is sent. As with the catalogues, `total` counts the page.
          *
-         *     **Facebook and Instagram only.** They are the only two networks with `products: true` in `GET /social_capabilities`; WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         get: operations["getProducts"];
         put?: never;
@@ -1257,7 +1257,7 @@ export interface paths {
          *
          *     `product_catalog_id` travels as a **query parameter** and is required when creating. Without it the call answers error 2000.
          *
-         *     **Facebook and Instagram only.** They are the only two networks with `products: true` in `GET /social_capabilities`; WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         post: operations["createProduct"];
         delete?: never;
@@ -1279,7 +1279,7 @@ export interface paths {
          *
          *     **`total` is the size of the page, not of the collection.** Meta paginates with cursors and does not return a count, so there is nothing better to report: keep asking with a larger `offset` until a page comes back short.
          *
-         *     **Facebook and Instagram only.** They are the only two networks with `products: true` in `GET /social_capabilities`; WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         get: operations["getProductCatalogs"];
         put?: never;
@@ -1289,7 +1289,7 @@ export interface paths {
          *
          *     **The answer carries the identifier, not the object**, even though the field is called `product_catalog`. Read the list back if you need the full catalogue.
          *
-         *     **Facebook and Instagram only.** They are the only two networks with `products: true` in `GET /social_capabilities`; WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         post: operations["createProductCatalog"];
         delete?: never;
@@ -3141,7 +3141,7 @@ export interface components {
          *
          *     `user` and `detected` can be unmarked with `PUT .../uploads/{id_upload}` and `{"ai_generated": false}`. Absent means nobody says the file was made with AI.
          *
-         *     What the mark does: TikTok receives `is_aigc` and shows its «Creator labeled as AI-generated» label; when PlanVortex crops or recompresses an image for a network it writes the IPTC marker back, which is what Meta, LinkedIn and Pinterest read; and `Publication.ai_generated.image` follows it, also on publications not sent yet when the mark changes. Use it to show your own AI label: under article 50(4) of the EU AI Act, telling the audience is the job of whoever publishes.
+         *     What the mark does: TikTok receives `is_aigc` and shows its «Creator labeled as AI-generated» label, and a video goes up to YouTube with `containsSyntheticMedia`, which YouTube shows as altered or synthetic content; when PlanVortex crops or recompresses an image for a network it writes the IPTC marker back, which is what Meta, LinkedIn and Pinterest read; and `Publication.ai_generated.image` follows it, also on publications not sent yet when the mark changes. Use it to show your own AI label: under article 50(4) of the EU AI Act, telling the audience is the job of whoever publishes.
          *
          *     Images made with the planner's default model also carry a signed C2PA manifest, IPTC metadata and a SynthID watermark in the file itself. The C2PA signature does not survive a change of pixels.
          */
@@ -3871,6 +3871,11 @@ export interface components {
              * @enum {string}
              */
             billing_interval?: "month" | "year";
+            /**
+             * @description The currency the plan is charged in: euros in the European Economic Area, dollars everywhere else. It is fixed when the subscription starts and cannot change while it lives, so a different currency means cancelling and subscribing again. Clients from before dollar pricing existed read `eur`. It means nothing on `free`.
+             * @enum {string}
+             */
+            currency?: "eur" | "usd";
             /**
              * Format: date-time
              * @description When the current billing period ends. A cancelled plan keeps working until then.

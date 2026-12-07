@@ -830,7 +830,7 @@ export type SocialIdentifierInput = Schemas["ContactsSocialIdentifierInput"];
 export type ContactChannel = OpenEnum<Schemas["ContactChannel"]>;
 
 /**
- * Un producto de un catalogo de Meta Commerce. Solo Facebook e Instagram.
+ * Un producto de un catalogo de Meta Commerce. Solo paginas de Facebook.
  *
  * Habla el vocabulario de Meta y no uno nuestro, a diferencia de las estadisticas: lo que hay aqui
  * son los campos de la Graph API, con sus nombres.

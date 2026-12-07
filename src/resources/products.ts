@@ -3,8 +3,10 @@
  *
  * LO QUE HAY QUE SABER ANTES DE LLAMAR A NADA DE AQUÍ:
  *
- *  - **Sólo Facebook e Instagram.** Son las dos únicas redes con `products: true` en
- *    `pv.catalog.socialCapabilities()`; WhatsApp no lo tiene, a pesar de tener su propio catálogo.
+ *  - **Sólo Facebook.** Es la única red con `products: true` en `pv.catalog.socialCapabilities()`.
+ *    Instagram no lo tiene: el catálogo de una cuenta de Instagram se lee por la página de Facebook
+ *    de la misma marca, y pedírselo a la de Instagram es un 2003. WhatsApp tampoco, a pesar de
+ *    tener su propio catálogo.
  *  - **Esto habla Meta**, con los nombres de campo de Meta. No hay un vocabulario común como en
  *    estadísticas: lo que se manda y lo que vuelve es lo que documenta la Graph API.
  *  - **`total` no sirve para paginar.** En productos llega siempre a `0` (sale de un `summary` que
@@ -14,7 +16,8 @@
  *    producto y no con una lista: `items` trae un objeto, y con un objeto no se puede construir
  *    una página.
  *  - **La cuenta tiene que ser una página con negocio detrás**: el catálogo cuelga del
- *    `business_id`, no del perfil.
+ *    `business_id`, no del perfil. Una página que no está en una cartera comercial de Meta es un
+ *    2001, y lo demás que rechace Meta un 2002 con su mensaje en `data`.
  */
 import { Resource, requireId } from "./base.js";
 import type { RequestOptions } from "./base.js";

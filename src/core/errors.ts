@@ -169,7 +169,7 @@ export class PlanLimitError extends PlanVortexError {}
 export class MessagingError extends PlanVortexError {}
 /** 1600-1601 — contactos. */
 export class ContactError extends PlanVortexError {}
-/** 2000-2099 — catálogos y productos (sólo Facebook e Instagram). */
+/** 2000-2099 — catálogos y productos (sólo páginas de Facebook). */
 export class ProductError extends PlanVortexError {}
 /** 2100-2199 — planes de publicaciones generados con IA. */
 export class AiPlanError extends PlanVortexError {}
