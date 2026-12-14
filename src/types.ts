@@ -141,8 +141,28 @@ export type EngagementBase = OpenEnum<
  * `characters.telegram_media` (1.024) en cuanto lleva imagen o video, porque entonces el texto es
  * el pie de un medio y no un mensaje. Un `0` en `max_post_bytes`, `comment_characters` o
  * `title_characters` significa "esta red no mide eso", no "cero".
+ *
+ * **Cada numero va con su UNIDAD**, en `character_units` y `title_units`: un 280 no dice nada si no
+ * se sabe que X cuenta PESO (`x_weighted`) y Threads grafemas. Cuenta en esa unidad y tendras el
+ * mismo veredicto que el servidor antes de enviar.
  */
 export type SocialLimits = Schemas["CatalogSocialLimits"];
+
+/**
+ * En que unidad cuenta una red su tope de `characters` (`SocialLimits.character_units`):
+ *
+ * - `utf16`: `String.length`. Casi todas.
+ * - `graphemes`: lo que una persona llama un caracter (`Intl.Segmenter`). Bluesky y Threads.
+ * - `x_weighted`: el peso de X, el `parseTweet().weightedLength` de `twitter-text`. Un enlace
+ *   son 23 mida lo que mida, el latin pesa 1 y un emoji o un caracter chino, japones o coreano, 2.
+ *
+ * Abierto: una unidad nueva del servidor no rompe el tipo, y lo prudente ante una que no conoces es
+ * no validar en local y dejar que conteste la API.
+ */
+export type CharacterUnit = OpenEnum<Schemas["CatalogCharacterUnit"]>;
+
+/** En que unidad cuenta una red su tope de `title_characters`: `code_points` en Pinterest, `utf16` en el resto */
+export type TitleUnit = OpenEnum<Schemas["CatalogTitleUnit"]>;
 
 /**
  * Un numero por red, con TODAS las redes presentes. Lo obliga el conformance del servidor.

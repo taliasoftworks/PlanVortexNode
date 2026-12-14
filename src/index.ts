@@ -299,6 +299,8 @@ export type {
     SocialCapabilities,
     SocialCredentials,
     SocialLimits,
+    CharacterUnit,
+    TitleUnit,
     RssConfig,
     SocialIdentifier,
     SocialIdentifierInput,

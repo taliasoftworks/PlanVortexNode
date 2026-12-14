@@ -3691,6 +3691,11 @@ export interface components {
             /** @description The ratio as a number (width divided by height), which is what validation compares against. */
             values: number[];
         };
+        /**
+         * @description How a network counts the length of a text. See `character_units` in `SocialLimits`.
+         * @enum {string}
+         */
+        CatalogCharacterUnit: "utf16" | "graphemes" | "x_weighted";
         CatalogPlannerTemplate: {
             /** @description Does it accept `options.gallery_uploads` (visual references for the generated images)? */
             allows_gallery?: boolean;
@@ -3754,7 +3759,19 @@ export interface components {
         };
         CatalogSocialLimits: {
             /**
-             * @description Maximum length of a publication's text. **Bluesky and Threads count GRAPHEMES**, everyone else counts characters — Telegram included, where `String.length` is exactly the right unit. The difference is not academic: an emoji is one grapheme and two `String.length` units, so counting a Threads post with `.length` rejects at 250 emojis what the network publishes happily at 500.
+             * @description The unit each network counts `characters` in. One value per network, and every network in `/social_networks` is present. `telegram_media` has no entry of its own: it is counted like `telegram`.
+             *
+             *     - `utf16`: UTF-16 code units, what `String.length` returns in JavaScript. Most networks.
+             *     - `graphemes`: what a person calls one character (`Intl.Segmenter` in JavaScript, `grapheme` clusters elsewhere). Bluesky and Threads. A family emoji is one grapheme and eleven `String.length` units, so counting it with `.length` rejects posts the network accepts.
+             *     - `x_weighted`: X's weighted length, as computed by the open-source `twitter-text` library (`parseTweet().weightedLength`). Every URL counts 23 however long it is, Latin text counts 1 per character, and any emoji or Chinese, Japanese or Korean character counts 2, after NFC normalisation. A 250-character post with an 80-character link weighs 274 and fits; 141 kanji weigh 282 and do not.
+             *
+             *     Bluesky also has a second limit in UTF-8 bytes, in `max_post_bytes`. The server counts in exactly these units, so a client that does too gets the same verdict before sending.
+             */
+            character_units: {
+                [key: string]: components["schemas"]["CatalogCharacterUnit"];
+            };
+            /**
+             * @description Maximum length of a publication's text, **in the unit `character_units` gives for that network**. A number alone is not enough: Bluesky and Threads count graphemes, X counts weight (280 of it), and everyone else counts UTF-16 code units, which is what `String.length` returns in JavaScript.
              *
              *     On Telegram there are **two numbers for the same field**: `telegram` (4.096) while the publication is text only, and `telegram_media` (1.024) the moment it carries an image or a video, because then the text is a media caption and not a message. Switch the counter when the file is attached, not when publish is pressed.
              */
@@ -3773,6 +3790,10 @@ export interface components {
             max_post_bytes: components["schemas"]["CatalogSocialLimitsMap"];
             /** @description Maximum length of the title. `0` means the network has no title field at all. */
             title_characters: components["schemas"]["CatalogSocialLimitsMap"];
+            /** @description The unit each network counts `title_characters` in, one value per network. `code_points` on Pinterest, whose pin title accepts 100 emojis (200 `String.length` units); `utf16` everywhere else. */
+            title_units: {
+                [key: string]: components["schemas"]["CatalogTitleUnit"];
+            };
             /**
              * @description How many images one publication accepts. `0` means images are not a publication on that network.
              *
@@ -3792,6 +3813,11 @@ export interface components {
         CatalogSocialLimitsMap: {
             [key: string]: number;
         };
+        /**
+         * @description How a network counts the length of a title. `code_points` is `Array.from(text).length` in JavaScript.
+         * @enum {string}
+         */
+        CatalogTitleUnit: "utf16" | "code_points";
         /** @description AI provider configuration for a single scope (BYOK). On write, api_key is required the first time and is stored encrypted; on subsequent writes it can be omitted to keep the existing key (send only provider/model). On read, the api_key is NEVER returned — only has_api_key is exposed. */
         ClientsAiScopeSetting: {
             /** @description Provider API key. Write-only: accepted on PUT, stored encrypted (AES-256-GCM), never returned. */
