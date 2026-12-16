@@ -513,6 +513,71 @@ export type Upload = Override<
     }
 >;
 
+/**
+ * Un fichero de la biblioteca CON SU USO: lo que devuelven el listado y el detalle.
+ *
+ * - `pending_publications`: cuantas publicaciones que aun no han salido lo usan. Mientras no sea
+ *   `0`, no se puede borrar en lote.
+ * - `cleanup_date`: cuando lo borrara PlanVortex si nadie lo usa antes. **Los ficheros no se
+ *   guardan para siempre**: caducan a los 30, 60 o 90 dias de su ultimo uso, segun el plan. Falta
+ *   mientras este en una publicacion programada, porque entonces no se borra.
+ */
+export type LibraryUpload = Upload &
+    Pick<Schemas["UploadsLibraryUpload"], "pending_publications" | "cleanup_date">;
+
+/** Una publicacion pendiente que usa un fichero, proyectada: no es una {@link Publication} entera. */
+export type UploadPublication = Override<
+    Schemas["UploadsUploadPublication"],
+    { social_network: SocialNetwork }
+>;
+
+type UploadsQuery = NonNullable<Operations["getUploads"]["parameters"]["query"]>;
+
+/**
+ * De quien son los ficheros, cuando quien llama es un USUARIO: `mine` (los suyos y los que subieron
+ * apps e integraciones) u `organization` (los de todos, con el permiso
+ * `client_organization_files:delete`; sin el, un 520). Con credenciales de app no cambia nada: una
+ * app los ve todos siempre.
+ */
+export type UploadScope = NonNullable<UploadsQuery["scope"]>;
+
+/** Por que se ordena la biblioteca. Con `cleanup_date`, los que no tienen fecha van siempre al final. */
+export type UploadSort = NonNullable<UploadsQuery["sort"]>;
+
+/**
+ * Los filtros de la biblioteca, los mismos en `uploads.list()` y en `uploads.bulkDelete()`. Se
+ * combinan entre si (Y), y un valor que no encaja es un `813`, nunca un filtro que se ignora.
+ */
+export type UploadsFilter = Override<
+    Schemas["UploadsUploadsFilter"],
+    { file_type: FileType; before: string | Date }
+>;
+
+/**
+ * Lo que ocupa la biblioteca de una organizacion, en bytes, y lo que esta a punto de caducar.
+ *
+ * `organization` es esta sola; `pool`, la bolsa de espacio de la que gasta, que puede compartir con
+ * otras. Cuenta los ficheros de todos los miembros, portadas incluidas, asi que sumar los tamanos
+ * del listado puede dar menos.
+ */
+export type UploadsSummary = Schemas["UploadsUploadsSummary"];
+
+/**
+ * Lo que un cliente ha subido hoy y lo que puede subir al dia, en bytes. El tope es 1 GB por cada
+ * cuenta del plan (1 GB en total en el gratuito), es de TODAS sus organizaciones juntas, y borrar
+ * ficheros no lo devuelve. Pasado el tope, subir es un `815` hasta `resets_at`.
+ */
+export type DailyUpload = Schemas["DailyUpload"];
+
+/**
+ * Lo que hizo un borrado en lote, o lo que haria si fue con `dry_run`.
+ *
+ * **Mira `skipped` y `remaining` aunque haya ido bien**: lo que usa una publicacion pendiente no se
+ * borra y vuelve en `skipped` con el `808`, y lo que no cupo en la llamada (500 ficheros como
+ * mucho) se cuenta en `remaining`. Con `dry_run` no hay tope: `deleted` trae todo lo que cumple.
+ */
+export type BulkDeleteResult = Schemas["UploadsUploadsBulkDelete"];
+
 /** Ancho, alto, duracion y tamano de un fichero, mas en que redes cabe **por su recorte**. */
 export type FileProperties = Schemas["FileProperties"];
 
@@ -565,6 +630,11 @@ export type PublicationPending = Schemas["PublicationPending"];
  *
  * En Pinterest `destination` dice en que tablero salio el pin, y `link` a donde lleva: no se
  * confunda con `url`, que es el enlace a la publicacion EN la red y solo existe ya publicada.
+ *
+ * **`expired_files` dice que la publicacion ha PERDIDO ficheros**: eran de un borrador o de una
+ * fallida que nadie toco a tiempo y caducaron. Mientras haya alguno no sale (un `2509` en
+ * `publication_errors`): cambia sus ficheros o su texto, o acepta publicarla sin ellos con
+ * `publications.update(..., { expired_files: null })`.
  *
  * Y OJO EN TELEGRAM: un album es UNA publicacion que son VARIOS mensajes. `external_identifier` es
  * el primero y el resto viajan en `extra_data.telegram_message_ids`, que es el unico sitio donde

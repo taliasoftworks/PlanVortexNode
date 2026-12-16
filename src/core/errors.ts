@@ -26,15 +26,19 @@ export const PLANVORTEX_ERROR_RANGES: readonly PlanVortexErrorRange[] = [
     //—545 (ritmo por plan, que sale 429) y 546 (correo sin verificar al crear una app)—, y las
     //apps dos mas —547 (el identificador de una app no se cambia) y 548 (fallo al rotar el
     //secreto, que es justo lo que estreno `apps.rotateSecret`)—. Y hasta 554 desde que el selector
-    //de cuentas puede ponerlo el integrador (549-554: el modo y su sesion de conexion).
-    { from: 500, to: 554, family: "auth" },
+    //de cuentas puede ponerlo el integrador (549-554: el modo y su sesion de conexion). 555-557 son
+    //las pruebas del webhook de una app desde el panel.
+    { from: 500, to: 557, family: "auth" },
     { from: 601, to: 612, family: "user" },
     //716: la sesion de Bluesky la esta renovando otro proceso. Es temporal, y fuera de familia no
-    //habia forma de saber que la respuesta es reintentar.
-    { from: 700, to: 716, family: "account" },
+    //habia forma de saber que la respuesta es reintentar. 717: el numero de WhatsApp se desconecto de
+    //la API desde la app. 718: la cuenta esta en pausa porque no cabe en el plan actual.
+    { from: 700, to: 718, family: "account" },
     //811-812: la marca de IA de un fichero (fase 39 del servidor): desmarcar lo que genero el
-    //planificador y una declaracion que no es ni true ni false.
-    { from: 800, to: 812, family: "file" },
+    //planificador y una declaracion que no es ni true ni false. 813-814: un filtro de la biblioteca
+    //que no vale y un borrado en lote que no dice que borrar. 815 es el TOPE DE SUBIDA DEL DIA: sale
+    //429 con `Retry-After` hasta medianoche, y la respuesta es esperar, no borrar ficheros.
+    { from: 800, to: 815, family: "file" },
     //El techo sube con el catalogo del servidor, y subir tarde no da un error: da un consejo
     //equivocado. Los codigos de Bluesky, Discord, Telegram y Threads (961-977) y los dos frenos
     //de ritmo de la fase de publicaciones ilimitadas (978, 979) nacieron por encima de 960 y
@@ -44,8 +48,9 @@ export const PLANVORTEX_ERROR_RANGES: readonly PlanVortexErrorRange[] = [
     { from: 1000, to: 1003, family: "general" },
     { from: 1100, to: 1111, family: "organization" },
     { from: 1200, to: 1207, family: "role" },
-    //1308 es el tope de APPS del plan, que nacio al quitar el candado de precio de la API.
-    { from: 1300, to: 1308, family: "plan_limit" },
+    //1308 es el tope de APPS del plan, que nacio al quitar el candado de precio de la API. 1309: el
+    //cliente esta suspendido. 1310 y 1311 son de contratar y de bajar de plan, en el panel.
+    { from: 1300, to: 1311, family: "plan_limit" },
     { from: 1400, to: 1408, family: "plan_limit" },
     //1513 y 1514 son las plantillas de WhatsApp: el formato que Meta rechazaria sin decir por que,
     //y Meta rechazandola al crearla. Nacieron por encima del techo, la cuarta vez que pasa. 1515 y
@@ -63,9 +68,13 @@ export const PLANVORTEX_ERROR_RANGES: readonly PlanVortexErrorRange[] = [
     //cuenta del 945, y separarlos daría dos clases para el mismo «aquí no hay comentarios».
     //Los campos de publicación que no cabían en los 9xx (2500-2507: visibilidad, niños, y lo que
     //exige la auditoría de TikTok). Casi todos viajan en `publication_errors`, pero el 2508 se
-    //LANZA: `accounts.publishSettings()` en una red que no los tiene.
+    //LANZA: `accounts.publishSettings()` en una red que no los tiene. 2509: la publicacion ha perdido
+    //un fichero de la biblioteca, y reintentarla tal cual falla igual.
     { from: 2500, to: 2599, family: "publication" },
     { from: 2600, to: 2699, family: "publication" },
+    //Discord, lo que ya no cupo en los 955-960: los dos son de CONECTAR (2700 = la aplicacion no tiene
+    //dada de alta la url de vuelta; 2701 = solo se conectan canales de texto).
+    { from: 2700, to: 2799, family: "account" },
     //Los comentarios de TikTok, que van por otra API (TikTok API for Business) con su propia
     //credencial: 2804 = hay que volver a activarlos, 2805 = TikTok frena a la app (temporal),
     //2809 = TikTok mantiene oculto el comentario. Son comentarios, así que la misma familia.
@@ -141,13 +150,16 @@ export class PlanVortexError extends Error {
     }
 }
 
-/** 500-554 — tokens, apps de cliente, permisos, sesiones de conexion. Incluye el 501 y el 522, los de token caducado. */
+/** 500-557 — tokens, apps de cliente, permisos, sesiones de conexion. Incluye el 501 y el 522, los de token caducado. */
 export class AuthError extends PlanVortexError {}
 /** 601-612 — el usuario final. */
 export class UserError extends PlanVortexError {}
-/** 700-716 — cuentas sociales: desconectada, sin permisos en la red, sin refrescar. */
+/** 700-718 y 2700-2799 — cuentas sociales: desconectada, sin permisos en la red, sin refrescar, en
+ * pausa porque no cabe en el plan (718), y las de conectar Discord (2700, 2701). */
 export class AccountError extends PlanVortexError {}
-/** 800-812 — ficheros: formato no admitido, demasiado grande, conversión fallida, y la marca de IA (811, 812). */
+/** 800-815 — ficheros: formato no admitido, demasiado grande, conversión fallida, la marca de IA
+ * (811, 812), un filtro de la biblioteca que no vale (813, 814) y el tope de subida del día (815):
+ * ése llega 429 con `retryAfter` hasta medianoche, y borrar ficheros no lo libera. */
 export class FileError extends PlanVortexError {}
 /** 900-996 — publicaciones, incluidos los límites por red (caracteres, imágenes, duración), los
  * dos frenos de ritmo —978 (demasiado rápido en esta cuenta) y 979 (tope diario de esa red)—, los
@@ -159,7 +171,7 @@ export class PublicationError extends PlanVortexError {}
 /** 1100-1111 — organizaciones, y el token temporal atado a una sola de ellas (1101). */
 export class OrganizationError extends PlanVortexError {}
 /**
- * 1300-1308 y 1400-1408 — el cupo del plan, del cliente o de la organización.
+ * 1300-1311 y 1400-1408 — el cupo del plan, del cliente o de la organización.
  *
  * Es el error que un integrador **sí** quiere distinguir: no se arregla reintentando, se arregla
  * cambiando de plan. Por eso los dos rangos comparten clase.

@@ -1368,6 +1368,8 @@ export interface paths {
          * @description Update publication by identifier
          *
          *     This is the same operation as `PUT /organizations/{id_organization}/publish/{id_publication}`, reachable from the account. Both accept the same body and do the same thing; use whichever path you already have the identifiers for.
+         *
+         *     **A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.
          */
         put: operations["updatePublicationByAccount"];
         post?: never;
@@ -2132,6 +2134,8 @@ export interface paths {
         /**
          * Update publication by identifier
          * @description Update publication by identifier
+         *
+         *     **A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.
          */
         put: operations["updatePublication"];
         post?: never;
@@ -2215,6 +2219,8 @@ export interface paths {
          *     The publication is sent during the request, so the response already carries the outcome: `state: "sended"` if it went out, or `state: "withErrors"` with the errors of THIS attempt if it failed again. An Instagram video can also come back in `publishing` with `pending_publish`: the attempt goes on in the background, and the retry is already spent (see `pending_publish` in `Publication`).
          *
          *     On Instagram, a retry is worth it after a **999** (Meta ran out of time) and pointless after a **998** (Meta rejected the file): change the file with a `PUT` first. A scheduled publication whose date has not arrived yet goes back to `ready` and the scheduler picks it up at its time.
+         *
+         *     Retrying is also pointless after a **2509**: a file of the publication is no longer in the library. Update the publication first, with other files or with `expired_files: null`.
          *
          *     Every accepted call spends one retry, even when the publication fails again — what the endpoint promises is an attempt, not a success. The limit is `max_retries`, also served by `GET /publication_limits`. Once it is spent the way to try again is to update the publication (`PUT`), which resets the counter to 0, or to create a new one.
          */
@@ -2523,14 +2529,22 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get all uploads (paginated) from received organization
-         * @description Return a list of files from the received organization
+         * List the files of an organization, with filters and pagination
+         * @description The organization's file library: images and videos, newest first. Covers are not listed: a cover belongs to its video.
+         *
+         *     Every filter is optional and they combine with each other (AND). `total` counts what matches the filters, not the whole library. A value that does not fit is an `813`, never a filter silently ignored.
+         *
+         *     **Whose files.** An app sees every file of the organization. A signed-in user sees their own files plus the ones uploaded by apps and integrations, and with `scope=organization` also the ones uploaded by the other members.
+         *
+         *     Each file says how many publications that have not gone out yet use it (`pending_publications`) and when the automatic cleanup will delete it if nobody uses it before (`cleanup_date`). To see what is about to go, ask for `expires_within=7&sort=cleanup_date`.
          */
         get: operations["getUploads"];
         put?: never;
         /**
          * Upload new file
          * @description Upload a new file to the received organization.
+         *
+         *     **It is not stored forever.** It is deleted when it goes 30, 60 or 90 days without use, depending on the plan (see `cleanup_date`), and there is a daily upload limit (error `815`).
          *
          *     **Made with AI.** Send `ai_generated` as `true` to declare it, or `false` to say it is not. Leave it out and the file decides: if its C2PA manifest or IPTC metadata says it was generated or edited with AI, it is stored marked with `source: "detected"` (see `AiImageOrigin`). The mark is read before any conversion, and the file is stored as it came.
          */
@@ -2550,7 +2564,7 @@ export interface paths {
         };
         /**
          * Retrieve a file by identifier
-         * @description Retrieve a file by identifier
+         * @description Retrieve a file by identifier, with the publications that have not gone out yet and use it.
          */
         get: operations["getUpload"];
         /**
@@ -2563,9 +2577,41 @@ export interface paths {
         post?: never;
         /**
          * Delete file by identifier
-         * @description Delete file by identifier
+         * @description Delete a file by identifier. Deleting a video also deletes its cover.
+         *
+         *     A file that a pending publication uses (`draft`, `ready`, `publishing` or `withErrors`) is not deleted: error `808`, with the publications in `data.publications`. Send `forceDelete=true` to delete it and take it out of them. What was already published stays on the networks.
          */
         delete: operations["deleteUpload"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id_organization}/uploads/bulk_delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete several files, by identifier or by filter
+         * @description Deletes the files in `ids`, or the ones that match `filter`. Send one of the two, never both.
+         *
+         *     **Try it first with `dry_run: true`.** The answer has the same shape and nothing is deleted: `deleted` and `freed_bytes` say what the real call would do.
+         *
+         *     **A file that a pending publication uses is never deleted here**, and there is no way to force it. It comes back in `skipped` with code `808` and the publications that use it. Pending means `draft`, `ready`, `publishing` or `withErrors`. To delete one anyway, use `DELETE .../uploads/{id_upload}?forceDelete=true`.
+         *
+         *     The filters are the ones of the listing and mean the same, so `GET .../uploads` with the same values shows what this would touch. Three differences, so that a mistake cannot delete more than intended: an unknown key is an `813`, so is a filter with no value (`null` or an empty string, which the listing ignores), and a filter that everything matches (empty, or only `unused: false` or `min_size: 0`) is an `814`.
+         *
+         *     One call deletes up to 500 files. If more matched, `remaining` says how many are left: repeat the same call until it is `0`. Deleting a video also deletes its cover. Deleted files cannot be recovered, and what was already published stays on the networks.
+         *
+         *     Requires the `files:delete` permission (`client_organization_files:delete` for apps).
+         */
+        post: operations["bulkDeleteUploads"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2584,7 +2630,7 @@ export interface paths {
          * Import files into the library from a connected integration
          * @description Brings files the user picked in the provider (Google Drive's own Picker) into the organization's library. See the Integrations schema for how to connect one and get the picker token.
          *
-         *     The checks run in this order, and the order matters: format first (before touching the network — downloading 180 MB only to reject the format would be absurd), then the organization's storage quota, then a streamed download that counts the bytes as they arrive and aborts on the limit (the size the provider declares is informative and is never trusted), then HEIC→JPEG conversion where needed.
+         *     The checks run in this order, and the order matters: format first (before touching the network — downloading 180 MB only to reject the format would be absurd), then the organization's storage quota and the client's daily upload limit, then a streamed download that counts the bytes as they arrive and aborts on the limit (the size the provider declares is informative and is never trusted), then HEIC→JPEG conversion where needed.
          *
          *     **The response is deliberately partial**: `uploads` carries what got in and `errors` what did not, so picking six files and getting five plus one named failure is the normal, expected outcome — not an error.
          *
@@ -2593,6 +2639,36 @@ export interface paths {
          *     The AI mark is read from each file before the HEIC conversion, as on upload (see `AiImageOrigin`). A wrong `ai_generated` on one file is reported for that file in `errors` (`812`).
          */
         post: operations["importUploads"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organizations/{id_organization}/uploads/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage used by an organization, and what is about to expire
+         * @description How much the organization's files take up, in bytes, and how much of its storage allowance is spent. It counts the files of every member, whoever asks, except `expiring_soon`.
+         *
+         *     `organization` is this organization alone, split by kind. The allowance counts all of it, covers and the files of every member included, so the sizes you add up from the listing can be lower.
+         *
+         *     `pool` is the allowance this organization spends from. Organizations without a plan of their own share their parent's or the client's, so `pool.used_bytes` can be higher than `organization.bytes`. An upload that does not fit in the pool is error `804`.
+         *
+         *     `expiring_soon` is what the automatic cleanup will delete in the next 7 days if nobody uses it before. It counts the files whoever asks would see in the listing, so `GET .../uploads?expires_within=7` with the same `scope` returns exactly those.
+         *
+         *     `daily_upload` is the client's, shared by all its organizations.
+         *
+         *     Requires the `files:read` permission (`client_organization_files:read` for apps).
+         */
+        get: operations["getUploadsSummary"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3856,6 +3932,8 @@ export interface components {
             client_type?: "personal" | "company";
             /** Format: date-time */
             creation_date: string;
+            /** @description What the client has uploaded today, all its organizations together, and how much it can upload. **Only present with `getUse=true`.** */
+            daily_upload?: components["schemas"]["DailyUpload"];
             name: string;
             /** @description What the client's shared pool is using: the root organizations without a plan of their own and the folders below them, which is the `actual_use` each of them shows. **Only present with `getUse=true`.** Together with `actual_asigned` and the plan it splits the plan in three: used by the shared pool, free in the shared pool, and handed out to organizations with a plan of their own. `apps` is not here: apps belong to the client, not to an organization. */
             pool_use?: components["schemas"]["PlanUseData"];
@@ -4316,6 +4394,20 @@ export interface components {
             external_identifier?: string;
             social_network: components["schemas"]["ContactChannel"];
         };
+        /**
+         * @description How much a client has uploaded today and how much it can upload per day, in bytes. The daily limit is **1 GB for every account of the plan** (1 GB in total on Free), and on Custom that is every account contracted, with no ceiling.
+         *
+         *     It belongs to the client: all its organizations share it. It counts what is uploaded and imported, not what PlanVortex generates, and deleting a file does not give it back. Over it, uploading is error `815`.
+         */
+        DailyUpload: {
+            limit: number;
+            /**
+             * Format: date-time
+             * @description Midnight in the server's time zone (Europe/Madrid), when `used` goes back to `0`.
+             */
+            resets_at: string;
+            used: number;
+        };
         /** @description A connected account that has stopped working: an expired token or a revoked permission. Until it is reconnected it neither publishes nor measures. */
         DashboardAccountWithError: {
             _id: string;
@@ -4490,6 +4582,8 @@ export interface components {
             actual_asigned: components["schemas"]["PlanData"];
             /** @description What the organization and its children are consuming right now. */
             actual_use: components["schemas"]["PlanUseData"];
+            /** @description What the **client** has uploaded today and how much it can upload. It is not split between organizations, so all of them show the same figures. */
+            daily_upload: components["schemas"]["DailyUpload"];
             /** @description The plan in force. An organization with no plan of its own inherits the closest parent that has one. */
             limits: components["schemas"]["PlanData"];
         };
@@ -4558,7 +4652,7 @@ export interface components {
          *     The catalogue grows with the product, so treat an unknown `code` as a generic failure instead of rejecting it.
          */
         Error: {
-            /** @description PlanVortex error code. Ranges: 500-554 auth, tokens, client apps and connect sessions · 601-612 user · 700-716 social accounts · 800-812 files · 900-996 publications · 1000-1003 general · 1100-1111 organizations · 1200-1207 roles · 1300-1309 client plan · 1400-1408 organization plan · 1500-1517 messaging · 1600-1601 contacts · 1900-1906 payments · 2000-2099 products · 2100-2199 AI plans · 2200-2299 integrations · 2500-2599 publication fields, the ones that no longer fit in 900-996 (visibility, made for kids, TikTok's interactions and commercial content) · 2600-2699 comments, the ones that no longer fit in 945-948 · 2700-2799 Discord · 2800-2899 TikTok comments, the ones that go through TikTok API for Business. */
+            /** @description PlanVortex error code. Ranges: 500-557 auth, tokens, client apps and connect sessions · 601-612 user · 700-718 social accounts · 800-815 files · 900-996 publications · 1000-1003 general · 1100-1111 organizations · 1200-1207 roles · 1300-1311 client plan · 1400-1408 organization plan · 1500-1517 messaging · 1600-1601 contacts · 1900-1906 payments · 2000-2099 products · 2100-2199 AI plans · 2200-2299 integrations · 2500-2599 publication fields, the ones that no longer fit in 900-996 (visibility, made for kids, TikTok's interactions and commercial content) · 2600-2699 comments, the ones that no longer fit in 945-948 · 2700-2799 Discord · 2800-2899 TikTok comments, the ones that go through TikTok API for Business. */
             code: number;
             /** @description Extra context attached to the error, when there is any. */
             data?: {
@@ -4983,6 +5077,8 @@ export interface components {
             ai_context?: components["schemas"]["AiContext"];
             /** Format: date-time */
             creation_date: string;
+            /** @description What the **client** has uploaded today and how much it can upload. Every organization of the client shows the same figures. **Only present with `getUse=true`.** */
+            daily_upload?: components["schemas"]["DailyUpload"];
             /** @description The client this organization belongs to. */
             id_client: string;
             name: string;
@@ -5189,6 +5285,23 @@ export interface components {
              * @enum {string}
              */
             engagement_base?: "reach" | "impressions" | "followers";
+            /**
+             * @description The files this publication has lost because the automatic cleanup deleted them while it was a `draft` or `withErrors`. They are no longer in `files`.
+             *
+             *     **While there are any, the publication does not go out**: scheduling, publishing or retrying it leaves it in `withErrors` with `publication_errors[].code = 2509`. The list is emptied by changing `files`, `text` or `title`, or by updating the publication with `expired_files: null`, which means "publish it without them".
+             */
+            expired_files?: {
+                /** @description The identifier the file had. It no longer exists. */
+                _id: string;
+                /**
+                 * Format: date-time
+                 * @description When it was deleted.
+                 */
+                expired_at: string;
+                /** @enum {string} */
+                file_type: "video" | "image";
+                name: string;
+            }[];
             /** @description The network's own identifier, once published. On `telegram` an album is one publication that is **several messages**, and this holds the first one; the rest travel in `extra_data.telegram_message_ids`. */
             external_identifier?: string;
             /**
@@ -5243,6 +5356,8 @@ export interface components {
              *     For a scheduled X (Twitter) publication that runs out of credits at publish time, `code` is 940 and `data` is `{ used, limit }`; the publication stays in state `withErrors`. No webhook announces it: read the publication to find out.
              *
              *     On Instagram, two codes tell you whether a retry makes sense. **998**: Meta rejected the media while processing it (a codec, a duration, a URL it could not download). `data` carries `container_id`, `status_code` and, when Meta gives one, its reason in `status`. Retrying the same file fails the same way: change it first. **999**: Meta had not finished processing the media 10 minutes after it was sent. `data` carries `container_ids` and `minutes`. The file is not the problem, and a retry usually works.
+             *
+             *     **2509**: a file of the publication is no longer in the library. `data.expired_files` lists the ones the cleanup deleted (same shape as `expired_files`) and `data.missing_files` the identifiers in `files` that do not exist. Retrying as it is fails the same way: update the publication first.
              */
             publication_errors: {
                 code: number;
@@ -5416,8 +5531,10 @@ export interface components {
              *     On an update, omitting it keeps the destination that was there.
              */
             destination?: components["schemas"]["PublicationDestination"];
+            /** @description Only `null` does something, and only when updating: it accepts that the files in the publication's `expired_files` are gone, so that it can go out without them. Any other value is ignored, so sending a whole publication back does not accept it by accident. Not needed when the same call changes `files`, `text` or `title`. */
+            expired_files?: null;
             /**
-             * @description Identifiers of uploads previously created through the uploads endpoints, attached to this publication.
+             * @description Identifiers of uploads previously created through the uploads endpoints, attached to this publication. An identifier that does not exist any more leaves it in state `withErrors` with `publication_errors[].code = 2509`, unless it is a `draft`: files that go unused for a while are deleted (see `cleanup_date` in the file listing).
              *
              *     **On Slack the files travel inside the message**, not as publications of their own: up to 10 attachments counting images and videos together (`publication_errors[].code = 982` over it), each one under the `max_file_size_mb.slack` ceiling (code 983), and anything the upload itself refuses comes back as code 986.
              *
@@ -5812,8 +5929,13 @@ export interface components {
             /** @enum {string} */
             file_type: "video" | "image";
             id_organization: string;
-            /** @description `true` on a file the platform created for itself — a crop made to fit a network's aspect ratio. Temporary files are not part of the library listing. */
+            /** @description `true` on a file the platform created for itself — a crop made to fit a network's aspect ratio. Temporary files are deleted after a month, on every plan. */
             is_temporal: boolean;
+            /**
+             * Format: date-time
+             * @description When the file was last used: uploaded, imported or generated, put in a publication, or the moment a publication that carries it went out or failed. The automatic cleanup counts from here (see `cleanup_date` in the file listing).
+             */
+            last_used_at?: string;
             name: string;
             /**
              * Format: uri
@@ -5822,12 +5944,119 @@ export interface components {
              */
             public_path: string;
         };
+        /** @description A file of the library with its use: what the listing and the detail return. */
+        UploadsLibraryUpload: components["schemas"]["Upload"] & {
+            /**
+             * Format: date-time
+             * @description When the automatic cleanup will delete this file if nobody uses it before: 30 days after `last_used_at` on Free, 60 on Basic and 90 on Pro and Custom. Using it again moves the date. After moving to a plan that keeps files for fewer days, those days count from the change.
+             *
+             *     Absent while the file is in a publication that is scheduled (`ready`) or going out (`publishing`), because then it is not deleted. A `draft` or a `withErrors` publication does not protect it. A temporary file is kept for a month on every plan.
+             */
+            cleanup_date?: string;
+            /** @description How many publications that have not gone out yet use this file (`draft`, `ready`, `publishing` or `withErrors`). While it is above `0`, the file cannot be deleted in bulk. One already published does not count. */
+            pending_publications: number;
+        };
+        UploadsUploadDetail: {
+            /** @description The pending publications that use the file, the earliest first. Empty when there are none, and also when whoever asks cannot read publications: `upload.pending_publications` still gives the number. */
+            publications: components["schemas"]["UploadsUploadPublication"][];
+            upload: components["schemas"]["UploadsLibraryUpload"];
+        };
         UploadsUploadList: {
+            /** @description How many files match the filters, not how many came back. */
             total: number;
-            uploads: components["schemas"]["Upload"][];
+            uploads: components["schemas"]["UploadsLibraryUpload"][];
         };
         UploadsUploadOne: {
             upload: components["schemas"]["Upload"];
+        };
+        /** @description A pending publication that uses a file. Ask for the publication itself to get the rest. */
+        UploadsUploadPublication: {
+            _id: string;
+            id_account: string;
+            /** @description Internal name, when the publication has one. */
+            name?: string;
+            /** Format: date-time */
+            publish_date?: string;
+            social_network: components["schemas"]["SocialNetwork"];
+            /** @enum {string} */
+            state: "draft" | "ready" | "publishing" | "withErrors";
+            text?: string;
+            /** @description Title, on the networks that have one. */
+            title?: string;
+        };
+        UploadsUploadsBulkDelete: {
+            /** @description Identifiers of the files deleted. With `dry_run`, of the ones that would be. */
+            deleted: string[];
+            /** @description `true` when nothing was deleted. */
+            dry_run: boolean;
+            /** @description Storage freed, covers included. With `dry_run`, what would be freed. */
+            freed_bytes: number;
+            /** @description Files that matched and did not fit in this call. Repeat it until this is `0`. Always `0` with `dry_run`, which counts every match. */
+            remaining: number;
+            /** @description The files that were not deleted, and why. */
+            skipped: {
+                _id: string;
+                /** @description `808`: a pending publication uses it. `806`: it does not exist, or whoever asks cannot see it. Any other code is a failure while deleting that file, and the call can be repeated. */
+                code: number;
+                /** @description With `808`, the publications that use it. */
+                publications?: string[];
+            }[];
+        };
+        /** @description The filters of `GET .../uploads`, with the same meaning. They combine with each other (AND). */
+        UploadsUploadsFilter: {
+            /** @description `true`: only files marked as made with AI. `false`: only the rest. */
+            ai_generated?: boolean;
+            /**
+             * Format: date-time
+             * @description Uploaded before this date (ISO 8601).
+             */
+            before?: string;
+            /** @description Only files the automatic cleanup will delete within this many days if nobody uses them before. */
+            expires_within?: number;
+            /** @enum {string} */
+            file_type?: "image" | "video";
+            /** @description At least this many bytes. */
+            min_size?: number;
+            /** @description Uploaded more than this many days ago. */
+            older_than?: number;
+            /** @description Part of the file name, case-insensitive. */
+            q?: string;
+            /** @description `true`: only files that no pending publication uses. The ones in use are skipped anyway; with this they do not appear in `skipped` either. */
+            unused?: boolean;
+        };
+        UploadsUploadsSpace: {
+            bytes: number;
+            files: number;
+        };
+        UploadsUploadsSummary: {
+            daily_upload: components["schemas"]["DailyUpload"];
+            /** @description What the automatic cleanup will delete in the next 7 days if nobody uses it before. */
+            expiring_soon: {
+                /** @description What they take up, covers included. */
+                bytes: number;
+                /** @description Files, covers aside. */
+                count: number;
+            };
+            /** @description This organization alone. */
+            organization: {
+                /** @description The sum of the four kinds. */
+                bytes: number;
+                /** @description Covers of videos. They are not in the listing and go away with their video. */
+                covers: components["schemas"]["UploadsUploadsSpace"];
+                /** @description Images, covers aside. */
+                images: components["schemas"]["UploadsUploadsSpace"];
+                /** @description Files the platform created for itself (`is_temporal`). They are deleted after a month, on every plan. */
+                temporal: components["schemas"]["UploadsUploadsSpace"];
+                /** @description Videos. */
+                videos: components["schemas"]["UploadsUploadsSpace"];
+            };
+            /** @description The allowance this organization spends from, shared with the organizations that have no plan of their own under the same owner. */
+            pool: {
+                limit_bytes: number;
+                used_bytes: number;
+            };
+            /** @description How many days without use a file is kept on the client's plan: 30 on Free, 60 on Basic, 90 on Pro and Custom. `null` if there is no limit. */
+            retention_days: number | null;
         };
     };
     responses: {
@@ -12366,10 +12595,32 @@ export interface operations {
     getUploads: {
         parameters: {
             query?: {
-                /** @description The limit of records will be retrieved (pagination) */
+                /** @description `true`: only files marked as made with AI, whoever says so (see `AiImageOrigin`). `false`: only the rest. */
+                ai_generated?: boolean;
+                /** @description Uploaded before this date (ISO 8601). */
+                before?: string;
+                /** @description Only files the automatic cleanup will delete within this many days if nobody uses them before. A file in a scheduled publication never matches; one in a draft can. */
+                expires_within?: number;
+                /** @description Only images or only videos. */
+                file_type?: "image" | "video";
+                /** @description Maximum number of files to return (pagination). Without it, or with `0`, every file that matches comes back. */
                 limit?: number;
-                /** @description Number of records from which you will get files (pagination) */
+                /** @description At least this many bytes. */
+                min_size?: number;
+                /** @description Number of files to skip (pagination). */
                 offset?: number;
+                /** @description Uploaded more than this many days ago. */
+                older_than?: number;
+                /** @description Sort direction. By default `desc` for `creation_date` and `size` (newest or largest first) and `asc` for `name` and `cleanup_date` (the first to be deleted first). */
+                order?: "asc" | "desc";
+                /** @description Part of the file name, case-insensitive. */
+                q?: string;
+                /** @description Whose files to list, for a signed-in user. `mine`: their own, plus the ones uploaded by apps and integrations. `organization`: everyone's, which needs the `client_organization_files:delete` permission (error `520` without it). An app always sees every file. */
+                scope?: "mine" | "organization";
+                /** @description What to sort by. With `cleanup_date`, the files that have no date (the ones in a scheduled publication) always come last, whatever the `order`. */
+                sort?: "creation_date" | "size" | "name" | "cleanup_date";
+                /** @description `true`: only files that no pending publication uses, which are the ones `bulk_delete` can delete. Pending means `draft`, `ready`, `publishing` or `withErrors`. `false` does not filter. */
+                unused?: boolean;
             };
             header?: never;
             path: {
@@ -12396,6 +12647,8 @@ export interface operations {
              *     | --- | --- |
              *     | `1101` | Invalid organization |
              *     | `523` | Invalid application |
+             *     | `813` | Invalid filter or sort value. `data.field` names it, and `data.allowed` lists what it accepts when that is a closed list |
+             *     | `520` | HTTP 401. Missing permission. `scope=organization` needs `client_organization_files:delete` |
              */
             400: {
                 headers: {
@@ -12458,7 +12711,8 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `1101` | Invalid organization |
-             *     | `804` | Max folder size reached per organization |
+             *     | `804` | Not enough storage left for this file. Delete files you no longer use or upgrade the plan |
+             *     | `815` | HTTP 429. This upload does not fit in what the client can upload today. `data` carries `limit_bytes`, `used_bytes`, `resets_at` and `retry_after`, and the `Retry-After` header says how many seconds are left until midnight |
              *     | `800` | Invalid image format file, only allow:  JPEG, PNG, BMP, GIF, JPG |
              *     | `801` | Invalid video format, only mp4 allowed |
              *     | `802` | Invalid image size, max allowed 5mb |
@@ -12506,7 +12760,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UploadsUploadOne"];
+                    "application/json": components["schemas"]["UploadsUploadDetail"];
                 };
             };
             /**
@@ -12604,7 +12858,7 @@ export interface operations {
     deleteUpload: {
         parameters: {
             query?: {
-                /** @description Delete the file even if a publication still points at it. Without it, a file in use is kept and only unlinked from the library. */
+                /** @description Delete the file even if pending publications use it, and take it out of all of them: they go out without it, or fail if the network requires a file. Without it, a file in use is not deleted and the answer is error `808`. */
                 forceDelete?: boolean;
             };
             header?: never;
@@ -12634,7 +12888,76 @@ export interface operations {
              *     | --- | --- |
              *     | `1101` | Invalid organization |
              *     | `806` | Invalid upload identifier |
+             *     | `808` | A pending publication uses this file. `data.publications` lists their identifiers. Repeat with `forceDelete=true` to delete it anyway |
              *     | `523` | Invalid application |
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unhandled error by the server */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    bulkDeleteUploads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Organization identifier */
+                id_organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @description `true`: say what would be deleted, without deleting it.
+                     * @default false
+                     */
+                    dry_run?: boolean;
+                    filter?: components["schemas"]["UploadsUploadsFilter"];
+                    /** @description Identifiers of the files to delete. One that does not exist, or that whoever asks cannot see, comes back in `skipped` with code `806`. */
+                    ids?: string[];
+                    /**
+                     * @description As in the listing: `organization` also reaches the files uploaded by the other members, and needs the `client_organization_files:delete` permission (error `520` without it). It applies to `ids` too. An app always reaches every file.
+                     * @default mine
+                     * @enum {string}
+                     */
+                    scope?: "mine" | "organization";
+                };
+            };
+        };
+        responses: {
+            /** @description Finished. Check `skipped` and `remaining` even on 200. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadsUploadsBulkDelete"];
+                };
+            };
+            /**
+             * @description The request failed. The body carries the PlanVortex error code in `code`:
+             *
+             *     | Code | Meaning |
+             *     | --- | --- |
+             *     | `1101` | Invalid organization |
+             *     | `523` | Invalid application |
+             *     | `814` | Neither `ids` nor `filter`, both at once, more than 500 ids, or a filter that everything matches. `data.reason` says which: `ids_or_filter`, `empty_ids`, `too_many_ids` or `empty_filter` |
+             *     | `813` | Invalid value. `data.field` names it: a filter, a filter with no value, an unknown key, an identifier or `dry_run` |
+             *     | `520` | HTTP 401. Missing permission |
              */
             400: {
                 headers: {
@@ -12705,6 +13028,7 @@ export interface operations {
                          *     | `802` | Image over the size limit (5 MB). |
                          *     | `803` | Video over the size limit (200 MB). |
                          *     | `804` | Organization storage quota exhausted. |
+                         *     | `815` | It does not fit in what the client can upload today. `data` says when that resets. |
                          *     | `805` | Not an image or a video. |
                          *     | `2204` | Not downloadable from the provider: a native Google file (Doc, Sheet, Slides) has no bytes to download, or the file is not reachable with the granted permission. |
                          */
@@ -12721,6 +13045,57 @@ export interface operations {
             };
             /** @description `2200` the integration does not exist or belongs to another organization; `2201` its provider does not contribute files; `807` the body carries no files. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getUploadsSummary: {
+        parameters: {
+            query?: {
+                /** @description Whose files `expiring_soon` counts, for a signed-in user, as in the listing. `organization` needs the `client_organization_files:delete` permission (error `520` without it). It changes nothing else in the answer. */
+                scope?: "mine" | "organization";
+            };
+            header?: never;
+            path: {
+                /** @description Organization identifier */
+                id_organization: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful operation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadsUploadsSummary"];
+                };
+            };
+            /**
+             * @description The request failed. The body carries the PlanVortex error code in `code`:
+             *
+             *     | Code | Meaning |
+             *     | --- | --- |
+             *     | `1101` | Invalid organization |
+             *     | `523` | Invalid application |
+             *     | `813` | Invalid `scope` |
+             *     | `520` | HTTP 401. Missing permission. `scope=organization` needs `client_organization_files:delete` |
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unhandled error by the server */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

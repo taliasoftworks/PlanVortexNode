@@ -14,6 +14,7 @@ import type {
     AccountSelection,
     AiContext,
     ConnectToken,
+    DailyUpload,
     Organization,
     Paginated,
     PlanData,
@@ -25,8 +26,8 @@ import type { OrganizationInput } from "./clients.js";
 
 export interface OrganizationOptions extends RequestOptions {
     /**
-     * Trae también `actual_use`, `own_use` y `actual_asigned`. Cuesta una agregación: no lo pidas
-     * por costumbre.
+     * Trae también `actual_use`, `own_use`, `actual_asigned` y `daily_upload`. Cuesta una
+     * agregación: no lo pidas por costumbre.
      */
     getUse?: boolean | undefined;
 }
@@ -170,6 +171,9 @@ export class OrganizationsResource extends Resource {
      * más las carpetas sin plan que gastan de ella), el mismo con el que el servidor decide si
      * cabe una cuenta más, así que todas las que comparten bolsa dan la misma cifra. Lo de ésta
      * sola es `own_use`, ausente con un servidor anterior a noviembre de 2026.
+     *
+     * `daily_upload` es lo subido hoy y su tope, y es del CLIENTE: lo comparten todas sus
+     * organizaciones, así que da la misma cifra en cualquiera de ellas.
      */
     async use(
         idOrganization: string,
@@ -178,12 +182,14 @@ export class OrganizationsResource extends Resource {
         actual_use: PlanUseData | undefined;
         actual_asigned: PlanData | undefined;
         own_use: PlanUseData | undefined;
+        daily_upload: DailyUpload | undefined;
     }> {
         const organization = await this.get(idOrganization, { ...options, getUse: true });
         return {
             actual_use: organization.actual_use,
             actual_asigned: organization.actual_asigned,
             own_use: organization.own_use,
+            daily_upload: organization.daily_upload,
         };
     }
 

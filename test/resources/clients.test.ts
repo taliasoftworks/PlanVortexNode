@@ -125,6 +125,20 @@ describe("organizations", () => {
         expect(use.own_use?.accounts).toBe(1);
     });
 
+    /** El tope de subida al día es del cliente: lo comparten todas sus organizaciones. */
+    it("use() trae lo subido hoy, y lo deja ausente con un servidor que aún no lo manda", async () => {
+        const daily_upload = { used: 120_000_000, limit: 1_000_000_000, resets_at: "2026-12-16T23:00:00.000Z" };
+        const calls = api.mockSequence("get", `/organizations/${ORG_ID}`, [
+            { organization: { ...organization, actual_use: planUseData, daily_upload } },
+            { organization: { ...organization, actual_use: planUseData } },
+        ]);
+        const pv = api.client();
+
+        expect((await pv.organizations.use(ORG_ID)).daily_upload).toEqual(daily_upload);
+        expect((await pv.organizations.use(ORG_ID)).daily_upload).toBeUndefined();
+        expect(calls).toHaveLength(2);
+    });
+
     it("con un servidor anterior a own_use, use() lo deja ausente en vez de inventarlo", async () => {
         api.mock("get", `/organizations/${ORG_ID}`, {
             organization: { ...organization, actual_use: planUseData, actual_asigned: planData },

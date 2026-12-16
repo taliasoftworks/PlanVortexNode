@@ -88,6 +88,24 @@ describeLive("lecturas", () => {
         expectPage(await live.pv.uploads.list(live.organization._id, { limit: 5 }), "uploads");
     });
 
+    /** Sólo lee: el borrado va con `dry_run`, que contesta lo mismo y no borra nada. */
+    it("la biblioteca: filtros, resumen y ensayo de un borrado en lote", async () => {
+        const filter = { file_type: "image", older_than: 30, unused: true };
+        const page = await live.pv.uploads.list(live.organization._id, { ...filter, limit: 5, sort: "size" });
+        expectPage(page, "uploads (con filtros)");
+        for (const file of page.data) {
+            expect(file.pending_publications).toBe(0);
+        }
+
+        const summary = await live.pv.uploads.summary(live.organization._id);
+        expect(typeof summary.pool.limit_bytes).toBe("number");
+        expect(typeof summary.daily_upload.limit).toBe("number");
+
+        const preview = await live.pv.uploads.bulkDelete(live.organization._id, { filter, dry_run: true });
+        expect(preview.dry_run).toBe(true);
+        expect(preview.deleted).toHaveLength(page.total);
+    });
+
     it("publicaciones", async () => {
         expectPage(await live.pv.publications.list(live.organization._id, { limit: 5 }), "publications");
 

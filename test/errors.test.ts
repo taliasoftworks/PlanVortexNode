@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
     AccountError,
     AuthError,
+    FileError,
     NO_ERROR_CODE,
     PlanLimitError,
     PlanVortexAuthenticationError,
@@ -136,6 +137,35 @@ describe("la clasificacion de errores", () => {
     it("1517, el archivo que no se pudo convertir, es MessagingError; 1518 ya no existe", () => {
         expect(apiError(1517)).toBeInstanceOf(MessagingError);
         expect(errorFamilyForCode(1518)).toBeUndefined();
+    });
+
+    /**
+     * La biblioteca de ficheros: 813 (un filtro de borrado que no vale), 814 (el borrado pide toda la
+     * biblioteca, o `ids` y `filter` a la vez) y 815, el tope de subida al dia, que sale 429 y dice
+     * cuanto falta para la medianoche. El 2509 es su otra cara: la publicacion perdio un fichero que
+     * caduco, y por eso va con las publicaciones y no con los ficheros.
+     */
+    it("clasifica los codigos de la biblioteca de ficheros", () => {
+        expect(apiError(813)).toBeInstanceOf(FileError);
+        expect(apiError(814)).toBeInstanceOf(FileError);
+        const capped = createErrorFromResponse({ body: { code: 815 }, status: 429, retryAfter: 51_000 });
+        expect(capped).toBeInstanceOf(FileError);
+        expect(capped.retryAfter).toBe(51_000);
+        expect(apiError(2509)).toBeInstanceOf(PublicationError);
+    });
+
+    /**
+     * Los que habian ido naciendo por encima del techo de su rango: 555-557 (la sesion de conexion),
+     * 717 y 718 (una cuenta en pausa), 1309-1311 (cliente suspendido, tope del plan a medida y la
+     * eleccion de cuentas ya hecha) y los 2700 de Discord, que son todos de conectar la cuenta.
+     */
+    it("clasifica los que nacieron por encima del techo de su rango", () => {
+        expect(apiError(557)).toBeInstanceOf(AuthError);
+        expect(apiError(718)).toBeInstanceOf(AccountError);
+        expect(apiError(1309)).toBeInstanceOf(PlanLimitError);
+        expect(apiError(1311)).toBeInstanceOf(PlanLimitError);
+        expect(apiError(2700)).toBeInstanceOf(AccountError);
+        expect(apiError(2701)).toBeInstanceOf(AccountError);
     });
 
     it("no rompe con un codigo desconocido", () => {

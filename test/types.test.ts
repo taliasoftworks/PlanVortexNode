@@ -125,10 +125,11 @@ describe("el paquete OpenAPI commiteado", () => {
      * son los ARCHIVOS que llegan de la red, de un mensaje y de un comentario, que PlanVortex no
      * guarda y pide a la red al abrirlos (`messages.downloadFile` y `comments.downloadFile`). La
      * 146 es marcar una conversacion leida EN LA RED (`messages.markConversationRead`): leer con
-     * `list` ya no se lo dice al contacto.
+     * `list` ya no se lo dice al contacto. La 147 y la 148 son de la biblioteca de ficheros: el
+     * resumen de espacio y el borrado en lote (`uploads.summary` y `uploads.bulkDelete`).
      */
     it("trae las operaciones del alcance", () => {
-        expect(operations(bundle.paths)).toHaveLength(146);
+        expect(operations(bundle.paths)).toHaveLength(148);
         expect(Object.keys(bundle.webhooks)).toEqual(["comments"]);
     });
 

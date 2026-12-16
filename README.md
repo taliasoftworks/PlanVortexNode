@@ -108,7 +108,7 @@ for await (const publication of pv.publications.iterate(orgId, { state: ["ready"
 | `pv.clients`       | `list`, `iterate`, `get`, `update`, `updateAiSettings`, `withOrganizations`, `organizations`, `iterateOrganizations`, `createOrganization`, `updateOrganization`, `deleteOrganization`                                                 |
 | `pv.organizations` | `get`, `update`, `remove`, `children`, `iterateChildren`, `createChild`, `limits`, `use`, `createConnectToken`, `updateAiContext`, `updateSocialCredentials`, `deleteSocialCredentials`                                                |
 | `pv.accounts`      | `list`, `iterate`, `get`, `update`, `remove`, `metrics`, `metricList`, `destinations`, `destination`, `publishSettings`, `getPersistentMenu`, `setPersistentMenu`, `connectLinks`, `connect`, `enable`                                 |
-| `pv.uploads`       | `create`, `list`, `iterate`, `get`, `update`, `remove`, `import`                                                                                                                                                                       |
+| `pv.uploads`       | `create`, `list`, `iterate`, `get`, `publications`, `summary`, `update`, `remove`, `bulkDelete`, `import`                                                                                                                              |
 | `pv.publications`  | `create`, `get`, `list`, `iterate`, `listByAccount`, `update`, `updateByAccount`, `remove`, `retry`, `metrics`, `stats`, `listOnNetwork`                                                                                               |
 | `pv.comments`      | `list`, `iterate`, `unreadCount`, `thread`, `threadByAccount`, `replies`, `reply`, `update`, `markRead`, `remove`, `actions`, `downloadFile`                                                                                           |
 | `pv.messages`      | `conversations`, `iterateConversations`, `conversationTotals`, `list`, `iterate`, `send`, `markConversationRead`, `unreadCount`, `removeByAccount`, `templates`, `createTemplate`, `deleteTemplate`, `downloadFile`                    |
@@ -139,6 +139,50 @@ your own client — so they cannot describe an endpoint that does not exist. One
 exception to "generated": every enumeration that grows
 with the product — `SocialNetwork`, `PublicationState`, `FileFormat` — is **open**. The known values
 autocomplete, and a network added to PlanVortex next month does not break your build.
+
+## The file library
+
+Files do not stay forever. One that nobody uses is deleted 30, 60 or 90 days after its last use,
+depending on the plan, and `cleanup_date` says when. Files in a scheduled publication have no date,
+because they are kept until it goes out. So upload close to when you publish: an `_id` stored for
+months may point to a file that is gone. A draft does not keep its files alive, and a publication
+that lost one is not sent: it ends in `withErrors` with `2509`, and what it lost is in
+`expired_files`.
+
+```ts
+// What will be deleted in the next 7 days if nobody uses it
+const expiring = await pv.uploads.list(orgId, { expires_within: 7, sort: "cleanup_date" });
+
+// Space used, what is about to expire and what has been uploaded today
+const { pool, expiring_soon, daily_upload } = await pv.uploads.summary(orgId);
+```
+
+The filters of `list` also choose what `bulkDelete` deletes. Deleted files cannot be recovered, so
+run it with `dry_run` first: the answer is the same and nothing is deleted.
+
+```ts
+// Videos uploaded more than 90 days ago that no pending publication uses
+const filter = { file_type: "video", older_than: 90, unused: true };
+
+const preview = await pv.uploads.bulkDelete(orgId, { filter, dry_run: true });
+console.log(`${preview.deleted.length} videos, ${preview.freed_bytes} bytes`);
+
+// One call deletes up to 500 files and says how many are left
+let result;
+do {
+    result = await pv.uploads.bulkDelete(orgId, { filter });
+} while (result.remaining > 0 && result.deleted.length > 0);
+```
+
+A file that a pending publication uses is never deleted in bulk: it comes back in `skipped` with
+code `808`. To delete it anyway, `pv.uploads.remove(orgId, uploadId, { force: true })` takes it out
+of those publications too. And a filter whose value is `undefined`, `null` or empty throws a
+`TypeError` before any request leaves. JSON drops `undefined`, so `{ file_type: "video", older_than: days }`
+with `days` undefined would arrive as "every video" and the server could not tell.
+
+There is also a limit to what a client uploads in a day, shared by all its organizations. Past it, an
+upload is a `FileError` with code `815` and `error.retryAfter` says how many seconds are left until it
+resets at midnight. Deleting files does not give it back.
 
 ## AI plans, and what they are generated from
 
@@ -439,22 +483,22 @@ if you would rather branch on `error.family`.
 
 | Codes                | What went wrong                                                                      | Class               |
 | -------------------- | ------------------------------------------------------------------------------------ | ------------------- |
-| 500-554              | Authentication, tokens, permissions, client apps                                     | `AuthError`         |
+| 500-557              | Authentication, tokens, permissions, client apps                                     | `AuthError`         |
 | 601-612              | Users                                                                                | `UserError`         |
-| 700-716              | Social accounts — disconnected, revoked, no slot left                                | `AccountError`      |
-| 800-812              | Files, and the AI mark of a file (811, 812)                                          | `FileError`         |
+| 700-718, 2700-2799   | Social accounts: disconnected, revoked, paused, no slot left, a Discord setup        | `AccountError`      |
+| 800-815              | Files: format, size, the AI mark, the library filters, the daily upload limit (815)  | `FileError`         |
 | 900-996              | Publications, every per-network limit, the two rate brakes, Slack and Pinterest      | `PublicationError`  |
 | 1000-1003            | General                                                                              | `PlanVortexError`   |
 | 1100-1111            | Organizations                                                                        | `OrganizationError` |
 | 1200-1207            | Roles                                                                                | `PlanVortexError`   |
-| 1300-1308, 1400-1408 | Plan quota exhausted, at client and organization level                               | `PlanLimitError`    |
+| 1300-1311, 1400-1408 | Plan quota exhausted, at client and organization level                               | `PlanLimitError`    |
 | 1500-1517            | Messaging                                                                            | `MessagingError`    |
 | 1600-1601            | Contacts                                                                             | `ContactError`      |
 | 1900-1906            | Payments                                                                             | `PlanVortexError`   |
 | 2000-2099            | Products                                                                             | `ProductError`      |
 | 2100-2199            | AI plans                                                                             | `AiPlanError`       |
 | 2200-2299            | Integrations                                                                         | `IntegrationError`  |
-| 2500-2599            | Publication fields: visibility, made for kids, TikTok settings (only 2508 is thrown) | `PublicationError`  |
+| 2500-2599            | Publication fields: visibility, made for kids, TikTok settings, an expired file      | `PublicationError`  |
 | 2600-2699            | Comments: an account with no inbox (a LinkedIn profile, TikTok without comments on)  | `PublicationError`  |
 | 2800-2899            | TikTok comments: turn them on again (2804), TikTok throttling (2805)                 | `PublicationError`  |
 

@@ -76,7 +76,16 @@ export type {
     OrganizationPlanInput,
 } from "./resources/organizations.js";
 export type { PublicationListOptions, PublicationRetryResult } from "./resources/publications.js";
-export type { AiDeclaration, ImportError, ImportFileInput, ImportResult, UploadInput, UploadUpdate } from "./resources/uploads.js";
+export type {
+    AiDeclaration,
+    BulkDeleteInput,
+    ImportError,
+    ImportFileInput,
+    ImportResult,
+    UploadInput,
+    UploadListOptions,
+    UploadUpdate,
+} from "./resources/uploads.js";
 
 export { AccountsResource } from "./resources/accounts.js";
 export { AiPlansResource } from "./resources/ai_plans.js";
@@ -207,6 +216,7 @@ export type {
     AiPlanState,
     AspectRatios,
     AspectRatiosByNetwork,
+    BulkDeleteResult,
     Client,
     ClientApp,
     ClientAppInput,
@@ -231,6 +241,7 @@ export type {
     Conversation,
     ConversationRead,
     ConversationTotals,
+    DailyUpload,
     Dashboard,
     DashboardAiPlanRef,
     DashboardMetricsResult,
@@ -252,6 +263,7 @@ export type {
     IntegrationProvider,
     IntegrationProviderName,
     IntegrationUpdate,
+    LibraryUpload,
     Message,
     MessageInput,
     MetricName,
@@ -309,6 +321,11 @@ export type {
     TopPublication,
     TopPublicationsResult,
     Upload,
+    UploadPublication,
+    UploadScope,
+    UploadsFilter,
+    UploadSort,
+    UploadsSummary,
     WithAccount,
     WithPublication,
     WooCommerceConnectRequest,
