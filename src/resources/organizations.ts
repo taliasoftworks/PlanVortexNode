@@ -26,8 +26,8 @@ import type { OrganizationInput } from "./clients.js";
 
 export interface OrganizationOptions extends RequestOptions {
     /**
-     * Trae también `actual_use`, `own_use`, `actual_asigned` y `daily_upload`. Cuesta una
-     * agregación: no lo pidas por costumbre.
+     * Trae también `actual_use`, `own_use`, `actual_asigned`, `children_asigned` y `daily_upload`.
+     * Cuesta una agregación: no lo pidas por costumbre.
      */
     getUse?: boolean | undefined;
 }
@@ -172,6 +172,9 @@ export class OrganizationsResource extends Resource {
      * cabe una cuenta más, así que todas las que comparten bolsa dan la misma cifra. Lo de ésta
      * sola es `own_use`, ausente con un servidor anterior a noviembre de 2026.
      *
+     * `children_asigned` es lo que ya tienen en propiedad las organizaciones que cuelgan de ésta: su
+     * plan no puede valer menos (1400, 1404, 1407 o 1408). Ausente con un servidor anterior a él.
+     *
      * `daily_upload` es lo subido hoy y su tope, y es del CLIENTE: lo comparten todas sus
      * organizaciones, así que da la misma cifra en cualquiera de ellas.
      */
@@ -182,6 +185,7 @@ export class OrganizationsResource extends Resource {
         actual_use: PlanUseData | undefined;
         actual_asigned: PlanData | undefined;
         own_use: PlanUseData | undefined;
+        children_asigned: PlanData | undefined;
         daily_upload: DailyUpload | undefined;
     }> {
         const organization = await this.get(idOrganization, { ...options, getUse: true });
@@ -189,6 +193,7 @@ export class OrganizationsResource extends Resource {
             actual_use: organization.actual_use,
             actual_asigned: organization.actual_asigned,
             own_use: organization.own_use,
+            children_asigned: organization.children_asigned,
             daily_upload: organization.daily_upload,
         };
     }

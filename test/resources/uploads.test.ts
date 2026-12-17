@@ -414,7 +414,7 @@ describe("uploads: lo que usa un fichero y lo que ocupa la biblioteca", () => {
                 covers: { bytes: 50, files: 1 },
                 temporal: { bytes: 50, files: 1 },
             },
-            pool: { used_bytes: 900, limit_bytes: 3_000_000_000 },
+            pool: { used_bytes: 900 },
             retention_days: 60,
             expiring_soon: { count: 1, bytes: 750 },
             daily_upload: { used: 800, limit: 2_000_000_000, resets_at: "2026-12-16T23:00:00.000Z" },

@@ -98,7 +98,7 @@ describeLive("lecturas", () => {
         }
 
         const summary = await live.pv.uploads.summary(live.organization._id);
-        expect(typeof summary.pool.limit_bytes).toBe("number");
+        expect(typeof summary.pool.used_bytes).toBe("number");
         expect(typeof summary.daily_upload.limit).toBe("number");
 
         const preview = await live.pv.uploads.bulkDelete(live.organization._id, { filter, dry_run: true });

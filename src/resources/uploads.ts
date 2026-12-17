@@ -8,11 +8,10 @@
  *     Guardarla en tu base de datos es el error clásico; a los tres días están todas rotas.
  *  2. **El tipo lo decide el `content-type` que mandes**, no el contenido ni la extensión. La
  *     librería lo deduce del nombre; si el nombre no lleva extensión, pásalo (§ `core/files.ts`).
- *  3. **Los topes son del servidor**: 5 MB por imagen y 200 MB por vídeo, más la cuota de espacio
- *     de la organización. Los tres se comprueban contra los bytes que llegan de verdad, así que un
- *     fichero grande falla a mitad de subida con un 802, un 803 o un 804 — no antes de empezar.
- *     Y hay un tope de subida AL DÍA por cliente (815, con `error.retryAfter` hasta medianoche):
- *     borrar ficheros no lo libera.
+ *  3. **Los topes son del servidor**: 5 MB por imagen y 200 MB por vídeo. Se comprueban contra los
+ *     bytes que llegan de verdad, así que un fichero grande falla a mitad de subida con un 802 o un
+ *     803 — no antes de empezar. El espacio no tiene tope en ningún plan, pero sí lo que un cliente
+ *     sube AL DÍA (815, con `error.retryAfter` hasta medianoche): borrar ficheros no lo libera.
  *  4. **Un fichero que no se usa caduca**: a los 30, 60 o 90 días de su último uso, según el plan. No
  *     es un almacén, y guardarse un `_id` para usarlo meses después acaba en un 2509: vuelve a
  *     subirlo. Lo que está en una publicación programada no caduca nunca (`cleanup_date`).

@@ -2,14 +2,16 @@
  * Clientes y organizaciones (capa 2).
  *
  * Este fichero existe sobre todo por el PLAN, que es donde el spec estaba peor: `Limit` decía
- * `accounts_limit`, `publications_limit`, `shared_space`... y `GET /limits` devuelve `accounts`,
+ * `accounts_limit`, `publications_limit`, `shared_space`... y `GET /limits` devolvía `accounts`,
  * `publications`, `space`, `users`, `integrations`, `twitter_credits` y `ai_credits`. **Ni un
  * nombre coincidía.** Un método escrito contra aquel spec habría leído `undefined` en los siete.
+ * (`publications`, `users` y `space` salieron después de los límites: ningún plan los tiene.)
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it } from "vitest";
 
 import { ContractHarness } from "../helpers/contract.js";
 import { CLIENT_ID, ORG_ID, organization, planData, planUseData } from "../helpers/fixtures.js";
+import type { OrganizationPlanInput, PlanData, PlanUseData, UploadsSummary } from "../../src/index.js";
 
 const api = new ContractHarness();
 beforeAll(() => api.listen());
@@ -82,11 +84,11 @@ describe("clients", () => {
         await pv.clients.organizations(CLIENT_ID, { name: "nord" });
         const created = await pv.clients.createOrganization(CLIENT_ID, {
             name: "Nordwind",
-            actual_plan: { accounts: 2, space: 3 },
+            actual_plan: { accounts: 2, integrations: 1 },
         });
 
         expect(list[0]?.query).toEqual({ name: ["nord"] });
-        expect(create[0]?.body).toEqual({ name: "Nordwind", actual_plan: { accounts: 2, space: 3 } });
+        expect(create[0]?.body).toEqual({ name: "Nordwind", actual_plan: { accounts: 2, integrations: 1 } });
         expect(created._id).toBe(ORG_ID);
     });
 });
@@ -100,8 +102,18 @@ describe("organizations", () => {
         const limits = await pv.organizations.limits(ORG_ID);
 
         expect(limits).toEqual(planData);
-        expect(Object.keys(limits)).toContain("space");
-        expect(Object.keys(limits)).not.toContain("shared_space");
+        expect(Object.keys(limits)).not.toContain("accounts_limit");
+    });
+
+    /**
+     * Ningún plan limita el espacio desde diciembre de 2026: `space` es lo que ocupan los ficheros,
+     * está sólo en el consumo, y ni se lee ni se manda como límite.
+     */
+    it("el espacio es consumo, no un límite", () => {
+        expectTypeOf<PlanData>().not.toHaveProperty("space");
+        expectTypeOf<OrganizationPlanInput>().not.toHaveProperty("space");
+        expectTypeOf<PlanUseData["space"]>().toEqualTypeOf<number>();
+        expectTypeOf<UploadsSummary["pool"]>().toEqualTypeOf<{ used_bytes: number }>();
     });
 
     it("lee la ficha y el consumo por la misma ruta", async () => {
@@ -111,6 +123,7 @@ describe("organizations", () => {
                 actual_use: planUseData,
                 actual_asigned: planData,
                 own_use: { ...planUseData, accounts: 1 },
+                children_asigned: { ...planData, accounts: 3 },
             },
         });
         const pv = api.client();
@@ -123,6 +136,8 @@ describe("organizations", () => {
         expect(use.actual_asigned?.accounts).toBe(4);
         //Lo de esta organización sola, frente a la bolsa que comparte
         expect(use.own_use?.accounts).toBe(1);
+        //El mínimo de su propio plan: lo que ya tienen las que cuelgan de ella
+        expect(use.children_asigned?.accounts).toBe(3);
     });
 
     /** El tope de subida al día es del cliente: lo comparten todas sus organizaciones. */

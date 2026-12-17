@@ -254,11 +254,17 @@ export type PlannerTemplateFieldType = OpenEnum<NonNullable<PlannerTemplateField
  *
  * OJO CON LA SUMA: lo asignado a las organizaciones de un cliente nunca puede pasar de lo que el
  * cliente tiene contratado — pedir mas devuelve un 1400-1408.
+ *
+ * EL ESPACIO NO ESTA: ningun plan limita lo que ocupan los ficheros. Lo que los frena es el tope de
+ * subida al dia ({@link DailyUpload}) y que lo que nadie usa caduca.
  */
 export type PlanData = Schemas["PlanData"];
 
 /**
- * Lo que se esta CONSUMIENDO ahora mismo: un {@link PlanData} mas `publications`.
+ * Lo que se esta CONSUMIENDO ahora mismo: un {@link PlanData} mas `publications`, `users` y `space`.
+ *
+ * `space` es lo que ocupan los ficheros, en BYTES, y es informacion: no hay limite con el que
+ * compararlo.
  *
  * `publications` es una METRICA, no un cupo —las publicaciones son ilimitadas en todos los
  * planes—, asi que no hay ningun limite contra el que compararla: no la pintes como una barra.
@@ -556,9 +562,9 @@ export type UploadsFilter = Override<
 /**
  * Lo que ocupa la biblioteca de una organizacion, en bytes, y lo que esta a punto de caducar.
  *
- * `organization` es esta sola; `pool`, la bolsa de espacio de la que gasta, que puede compartir con
- * otras. Cuenta los ficheros de todos los miembros, portadas incluidas, asi que sumar los tamanos
- * del listado puede dar menos.
+ * Es informacion: ningun plan limita el espacio. `organization` es esta sola; `pool`, todas las que
+ * comparten plan con ella. Cuenta los ficheros de todos los miembros, portadas incluidas, asi que
+ * sumar los tamanos del listado puede dar menos.
  */
 export type UploadsSummary = Schemas["UploadsUploadsSummary"];
 

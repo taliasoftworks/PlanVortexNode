@@ -2630,7 +2630,7 @@ export interface paths {
          * Import files into the library from a connected integration
          * @description Brings files the user picked in the provider (Google Drive's own Picker) into the organization's library. See the Integrations schema for how to connect one and get the picker token.
          *
-         *     The checks run in this order, and the order matters: format first (before touching the network — downloading 180 MB only to reject the format would be absurd), then the organization's storage quota and the client's daily upload limit, then a streamed download that counts the bytes as they arrive and aborts on the limit (the size the provider declares is informative and is never trusted), then HEIC→JPEG conversion where needed.
+         *     The checks run in this order, and the order matters: format first (before touching the network — downloading 180 MB only to reject the format would be absurd), then the client's daily upload limit, then a streamed download that counts the bytes as they arrive and aborts on the limit (the size the provider declares is informative and is never trusted), then HEIC→JPEG conversion where needed.
          *
          *     **The response is deliberately partial**: `uploads` carries what got in and `errors` what did not, so picking six files and getting five plus one named failure is the normal, expected outcome — not an error.
          *
@@ -2654,11 +2654,11 @@ export interface paths {
         };
         /**
          * Storage used by an organization, and what is about to expire
-         * @description How much the organization's files take up, in bytes, and how much of its storage allowance is spent. It counts the files of every member, whoever asks, except `expiring_soon`.
+         * @description How much the organization's files take up, in bytes. It is information, because no plan has a storage limit. It counts the files of every member, whoever asks, except `expiring_soon`.
          *
-         *     `organization` is this organization alone, split by kind. The allowance counts all of it, covers and the files of every member included, so the sizes you add up from the listing can be lower.
+         *     `organization` is this organization alone, split by kind. It includes covers and the files of every member, so the sizes you add up from the listing can be lower.
          *
-         *     `pool` is the allowance this organization spends from. Organizations without a plan of their own share their parent's or the client's, so `pool.used_bytes` can be higher than `organization.bytes`. An upload that does not fit in the pool is error `804`.
+         *     `pool` adds up every organization that shares a plan with this one: those without a plan of their own share their parent's or the client's, so `pool.used_bytes` can be higher than `organization.bytes`. It is the same figure as `actual_use.space`.
          *
          *     `expiring_soon` is what the automatic cleanup will delete in the next 7 days if nobody uses it before. It counts the files whoever asks would see in the listing, so `GET .../uploads?expires_within=7` with the same `scope` returns exactly those.
          *
@@ -5075,6 +5075,8 @@ export interface components {
             /** @description What the plan this organization draws from is using, which is the figure the server checks before letting one more account or integration in: the owner of that plan (this organization if it has a plan of its own, otherwise its nearest parent with one, otherwise the client's shared pool) plus the folders without a plan below it. Organizations sharing a pool therefore show the same `actual_use`; what each one uses on its own is `own_use`. **Only present with `getUse=true`.** `twitter_credits` and `ai_credits` are what has been spent in the current calendar month; the rest is what exists right now. */
             actual_use?: components["schemas"]["PlanUseData"];
             ai_context?: components["schemas"]["AiContext"];
+            /** @description What the organizations below this one already have as a plan of their own, counting through the ones that have none. It is the minimum for this organization's own plan: giving it less answers `1400`, `1404`, `1407` or `1408`, with the figure in `data.children_asigned`. **Only present with `getUse=true`.** */
+            children_asigned?: components["schemas"]["PlanData"];
             /** Format: date-time */
             creation_date: string;
             /** @description What the **client** has uploaded today and how much it can upload. Every organization of the client shows the same figures. **Only present with `getUse=true`.** */
@@ -5201,26 +5203,26 @@ export interface components {
         /**
          * @description The resources a plan grants. On a client it is what was contracted; on an organization, the slice of it that was assigned. The sum across all the organizations of a client can never exceed what the client has contracted.
          *
-         *     Users are NOT here: every plan has unlimited users, so they are neither charged nor split between organizations. They are still counted, in `PlanUseData.users`. There are no `artificial_inteligence`, `whatsapp` or `stats` flags either: statistics and WhatsApp are on every plan, and what gates AI is `ai_credits` — a plan with credits has AI, and Free has zero.
+         *     Users are NOT here: every plan has unlimited users, so they are neither charged nor split between organizations. They are still counted, in `PlanUseData.users`. Storage is not here either: no plan limits how much space the files take up. What they take up is in `PlanUseData.space`, and a `space` sent when a plan is assigned is ignored. There are no `artificial_inteligence`, `whatsapp` or `stats` flags either: statistics and WhatsApp are on every plan, and what gates AI is `ai_credits` — a plan with credits has AI, and Free has zero.
          */
         PlanData: {
             /** @description Social accounts that may be connected. */
             accounts: number;
             /** @description Monthly AI credits (1 credit = $0.001 of provider cost): 15 per plan orchestration pass, 2 per generated text, 70 per generated image. Resets monthly and does not roll over. A client using its own provider key (BYOK) does not consume them in that scope. */
             ai_credits?: number;
-            /** @description Apps this plan allows: 1 on Free, 2 on Basic, 5 on Pro, 10 on Custom. Each one is a `client_id` with a secret, so each one is a key to the whole public API — which every plan has, Free included. Unlike accounts or storage this is NOT split between organizations: an app belongs to the client. On a use payload it is how many exist right now. */
+            /** @description Apps this plan allows: 1 on Free, 2 on Basic, 5 on Pro, 10 on Custom. Each one is a `client_id` with a secret, so each one is a key to the whole public API — which every plan has, Free included. Unlike accounts this is NOT split between organizations: an app belongs to the client. On a use payload it is how many exist right now. */
             apps?: number;
             /** @description Connections to a third-party tool material is pulled from (Google Drive, an RSS feed). Not the same thing as an app: an app is API access, and it has its own allowance in `apps`. */
             integrations: number;
-            /** @description Storage, in GB. */
-            space: number;
             /** @description Monthly X (Twitter) credits. X bills per use: 15 per post, 200 if the text contains a link, 15 per deletion, 1 per stat read, 1 per timeline item. The pool resets on the 1st of each calendar month and does not roll over. */
             twitter_credits?: number;
         };
-        /** @description What is being consumed right now. Same shape as PlanData plus `publications` and `users`, which are counted but neither charged nor split between organizations. */
+        /** @description What is being consumed right now. Same shape as PlanData plus `space`, `publications` and `users`, which are counted but neither charged nor split between organizations. */
         PlanUseData: {
             /** @description Publications created in the current calendar month. A METRIC, not a quota: publications are unlimited on every plan, so there is no limit to compare it against. What throttles publishing is rate, not plan — see the per-hour and per-network daily caps. */
             publications?: number;
+            /** @description What the stored files take up, in BYTES. A METRIC, not a quota: no plan has a storage limit, so there is nothing to compare it against. What does apply to files is the daily upload limit (`DailyUpload`) and that the ones nobody uses expire. */
+            space: number;
             /** @description Users with access right now. A METRIC, not a quota: users are unlimited on every plan, so there is no limit to compare it against. */
             users?: number;
         } & components["schemas"]["PlanData"];
@@ -6050,9 +6052,8 @@ export interface components {
                 /** @description Videos. */
                 videos: components["schemas"]["UploadsUploadsSpace"];
             };
-            /** @description The allowance this organization spends from, shared with the organizations that have no plan of their own under the same owner. */
+            /** @description What the files of every organization sharing a plan with this one take up. */
             pool: {
-                limit_bytes: number;
                 used_bytes: number;
             };
             /** @description How many days without use a file is kept on the client's plan: 30 on Free, 60 on Basic, 90 on Pro and Custom. `null` if there is no limit. */
@@ -6932,9 +6933,8 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `1400` | Account limit reached for the organization plan |
-             *     | `1401` | Publication limit reached for the organization plan |
-             *     | `1402` | Users limit reached for the organization plan |
-             *     | `1403` | Shared space limit reached for the organization plan |
+             *     | `1404` | Integrations limit reached for the organization plan |
+             *     | `1406` | Organization plan invalid: a resource is missing or negative. `data.property_error` says which |
              *     | `1407` | Twitter credits limit reached for the organization plan. The sum of twitter_credits assigned to the client's organizations cannot exceed the client's plan twitter_credits. |
              *     | `1408` | AI credits limit reached for the organization plan. The sum of ai_credits assigned to the client's organizations cannot exceed the client's plan ai_credits. |
              *     | `521` | Invalid client. The identifier is invalid o doesn't exists |
@@ -6990,15 +6990,10 @@ export interface operations {
              *     | --- | --- |
              *     | `1101` | Invalid organization |
              *     | `1400` | Account limit reached for the organization plan |
-             *     | `1401` | Publication limit reached for the organization plan |
-             *     | `1402` | Users limit reached for the organization plan |
-             *     | `1403` | Shared space limit reached for the organization plan |
+             *     | `1404` | Integrations limit reached for the organization plan |
+             *     | `1406` | Organization plan invalid: a resource is missing or negative. `data.property_error` says which |
              *     | `1407` | Twitter credits limit reached for the organization plan. The sum of twitter_credits assigned to the client's organizations cannot exceed the client's plan twitter_credits. |
              *     | `1408` | AI credits limit reached for the organization plan. The sum of ai_credits assigned to the client's organizations cannot exceed the client's plan ai_credits. |
-             *     | `1301` | Client plan invalid. Min accounts must be X |
-             *     | `1302` | Client plan invalid. Min publications must be X |
-             *     | `1303` | Client plan invalid. Min users must be at least X |
-             *     | `1306` | Client plan invalid. Min shared space must be at least X |
              *     | `521` | Invalid client. The identifier is invalid o doesn't exists |
              */
             400: {
@@ -11234,15 +11229,10 @@ export interface operations {
              *     | `1107` | Organizations doesn't allow set parent_organization as his own _id |
              *     | `1100` | Max deep of parents allowed |
              *     | `1400` | Account limit reached for the organization plan |
-             *     | `1401` | Publication limit reached for the organization plan |
-             *     | `1402` | Users limit reached for the organization plan |
-             *     | `1403` | Shared space limit reached for the organization plan |
+             *     | `1404` | Integrations limit reached for the organization plan |
+             *     | `1406` | Organization plan invalid: a resource is missing or negative. `data.property_error` says which |
              *     | `1407` | Twitter credits limit reached for the organization plan. The sum of twitter_credits assigned to the client's organizations cannot exceed the client's plan twitter_credits. |
              *     | `1408` | AI credits limit reached for the organization plan. The sum of ai_credits assigned to the client's organizations cannot exceed the client's plan ai_credits. |
-             *     | `1301` | Client plan invalid. Min accounts must be X |
-             *     | `1302` | Client plan invalid. Min publications must be X |
-             *     | `1303` | Client plan invalid. Min users must be at least X |
-             *     | `1306` | Client plan invalid. Min shared space must be at least X |
              *     | `523` | Invalid application |
              */
             400: {
@@ -12711,7 +12701,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `1101` | Invalid organization |
-             *     | `804` | Not enough storage left for this file. Delete files you no longer use or upgrade the plan |
              *     | `815` | HTTP 429. This upload does not fit in what the client can upload today. `data` carries `limit_bytes`, `used_bytes`, `resets_at` and `retry_after`, and the `Retry-After` header says how many seconds are left until midnight |
              *     | `800` | Invalid image format file, only allow:  JPEG, PNG, BMP, GIF, JPG |
              *     | `801` | Invalid video format, only mp4 allowed |
@@ -13027,7 +13016,6 @@ export interface operations {
                          *     | `801` | Invalid video format. |
                          *     | `802` | Image over the size limit (5 MB). |
                          *     | `803` | Video over the size limit (200 MB). |
-                         *     | `804` | Organization storage quota exhausted. |
                          *     | `815` | It does not fit in what the client can upload today. `data` says when that resets. |
                          *     | `805` | Not an image or a video. |
                          *     | `2204` | Not downloadable from the provider: a native Google file (Doc, Sheet, Slides) has no bytes to download, or the file is not reachable with the granted permission. |

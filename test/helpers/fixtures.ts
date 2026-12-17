@@ -87,7 +87,6 @@ export const organization: Organization = {
 export const planData = {
     accounts: 4,
     users: 3,
-    space: 5,
     integrations: 1,
     twitter_credits: 2500,
     ai_credits: 1000,
@@ -97,13 +96,15 @@ export const planData = {
 };
 
 /**
- * El CONSUMO, que no es el plan: lo mismo mas `publications`.
+ * El CONSUMO, que no es el plan: lo mismo mas `publications` y `space`, que no tienen techo. `space`
+ * va en bytes.
  *
  * Las publicaciones son ilimitadas desde la fase 1, asi que el numero existe pero no tiene
  * techo contra el que compararse: viaja en `actual_use` y nunca en `limits`.
  */
 export const planUseData = {
     ...planData,
+    space: 734_003_200,
     publications: 200,
 };
 

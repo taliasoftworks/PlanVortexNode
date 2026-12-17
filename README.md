@@ -153,7 +153,7 @@ that lost one is not sent: it ends in `withErrors` with `2509`, and what it lost
 // What will be deleted in the next 7 days if nobody uses it
 const expiring = await pv.uploads.list(orgId, { expires_within: 7, sort: "cleanup_date" });
 
-// Space used, what is about to expire and what has been uploaded today
+// What the files take up, what is about to expire and what has been uploaded today
 const { pool, expiring_soon, daily_upload } = await pv.uploads.summary(orgId);
 ```
 
@@ -180,9 +180,10 @@ of those publications too. And a filter whose value is `undefined`, `null` or em
 `TypeError` before any request leaves. JSON drops `undefined`, so `{ file_type: "video", older_than: days }`
 with `days` undefined would arrive as "every video" and the server could not tell.
 
-There is also a limit to what a client uploads in a day, shared by all its organizations. Past it, an
-upload is a `FileError` with code `815` and `error.retryAfter` says how many seconds are left until it
-resets at midnight. Deleting files does not give it back.
+No plan limits how much space your files take up. What has a limit is how much a client uploads in a
+day: 1 GB for each account of its plan (1 GB in total on the free plan), shared by all its
+organizations. Past it, an upload is a `FileError` with code `815` and `error.retryAfter` says how many
+seconds are left until it resets at midnight. Deleting files does not give it back.
 
 ## AI plans, and what they are generated from
 
