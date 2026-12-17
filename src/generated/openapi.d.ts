@@ -3046,6 +3046,8 @@ export interface components {
              * @description When the collector will ask the network for this account's stats again.
              */
             next_stats_update?: string;
+            /** @description The account does not fit in the client's current plan: a paid plan ended, or a smaller one started, with more accounts connected than it allows. A paused account stays connected and keeps its history and its token, but it does not publish (error `718`), is not measured, receives no comments or messages and does not take a slot. Which accounts stay active is chosen once in the PlanVortex dashboard, and moving to a plan with room brings them back without connecting them again. It is not an `error_code`: nothing is broken, so reconnecting does not help. */
+            paused?: boolean;
             /** @description A link that opens a private chat with this account (`m.me`, `ig.me`, `wa.me`). Absent on every other network. */
             private_message_link?: string;
             /** @description Network this account belongs to. **Not every network publishes**: `whatsapp` is a messaging channel with no feed, and `google_business` is a local business listing that receives reviews — both can be connected and both appear here, but neither accepts publications (see `GET /social_capabilities`). */
@@ -3970,11 +3972,18 @@ export interface components {
         };
         /** @description The client's SUBSCRIPTION, which is not the same thing as the resources it grants: the numbers live in `plan_data`. */
         ClientsPlan: {
+            /** @description There are more accounts than slots and nobody has chosen yet which ones stay active. Until then the most used ones stay active and the rest are `paused`. The choice is made once, in the PlanVortex dashboard. */
+            accounts_choice_pending?: boolean;
             /**
              * @description How often the plan is billed. A yearly plan costs ten monthly fees, paid up front, and every resource in it is still counted per calendar month (AI and X credits included). Clients from before yearly billing existed read `month`. It means nothing on `free`.
              * @enum {string}
              */
             billing_interval?: "month" | "year";
+            /**
+             * Format: date-time
+             * @description The subscription has been cancelled and ends on this date: there are no more charges, and from then on the client is on the `free` plan. Absent while the plan renews, and gone again if the cancellation is withdrawn before that date.
+             */
+            cancel_at?: string;
             /**
              * @description The currency the plan is charged in: euros in the European Economic Area, dollars everywhere else. It is fixed when the subscription starts and cannot change while it lives, so a different currency means cancelling and subscribing again. Clients from before dollar pricing existed read `eur`. It means nothing on `free`.
              * @enum {string}
@@ -3987,6 +3996,11 @@ export interface components {
             current_period_end?: string;
             /** Format: date-time */
             current_period_start?: string;
+            /**
+             * Format: date-time
+             * @description When the client last moved to a plan with fewer slots than the accounts it had connected, which left some of them `paused`. Cleared once it moves up again and no account is paused.
+             */
+            downgraded_at?: string;
             /** @description Whether the plan is usable. A disabled client cannot connect accounts or publish. */
             enabled: boolean;
             /** @description The same thing as `enabled`, recomputed on read rather than stored. Read either; they only disagree if the plan was never saved after changing. */
@@ -4000,6 +4014,27 @@ export interface components {
             plan_identifier: "free" | "basic" | "pro" | "custom";
             /** @description The payment needs the customer to do something (3-D Secure, a new card). */
             require_action?: boolean;
+            /** @description A plan change that starts at the next renewal: a lower plan, fewer resources on a custom plan, or yearly to monthly billing. Until `date` the client keeps the plan it has. Absent when nothing is scheduled. Moving up is charged at once and never shows here. */
+            scheduled_change?: {
+                /** @enum {string} */
+                billing_interval: "month" | "year";
+                /** @enum {string} */
+                currency: "eur" | "usd";
+                /** @description The resources of the custom plan it moves to. Absent on `basic` and `pro`, whose numbers are fixed. */
+                custom_plan?: components["schemas"]["PlanData"];
+                /**
+                 * Format: date-time
+                 * @description When the change starts: the renewal date.
+                 */
+                date: string;
+                /**
+                 * @description The plan the client moves to.
+                 * @enum {string}
+                 */
+                plan_identifier: "free" | "basic" | "pro" | "custom";
+                /** @description What the new plan will cost each billing period, before tax, in `currency`. Absent when it could not be read from the payment provider. */
+                price?: number;
+            };
             /** @description The subscription's state at the payment provider (`active`, `past_due`, `canceled`, `trialing`, `unpaid`...). A cancelled subscription still works until `current_period_end`. */
             status: string;
             stripe_customer_id?: string;
