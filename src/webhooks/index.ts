@@ -137,8 +137,8 @@ export interface CommentChange extends AccountWebhookChangeBase {
 }
 
 /**
- * Una integración dejó de funcionar: un token de Drive revocado, un feed que ya no contesta, el
- * cupo de publicaciones agotado.
+ * Un feed RSS dejó de leerse: ya no contesta, no le quedan cuentas donde publicar o el plan no tiene
+ * cupo para más publicaciones.
  *
  * **No trae `id_account` ni `social_network`**, y por eso es un tipo aparte: una integración cuelga
  * de la organización, no de ninguna cuenta.
@@ -147,7 +147,7 @@ export interface IntegrationErrorChange {
     field: "integration_error";
     id_integration: string;
     id_organization: string;
-    /** `google_drive` o `rss` hoy. La lista crece. */
+    /** Hoy, `rss`. La lista puede crecer. */
     provider: string;
     /** El código del catálogo de PlanVortex que dice qué pasó. Los de integraciones van del 2200 al 2299. */
     error_code: number;

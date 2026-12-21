@@ -18,7 +18,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Accepted aspect ratios per network
+         * List accepted aspect ratios
          * @description The crops each network accepts, as the numeric ratio used to validate and the label to show, side by side at the same index.
          *
          *     The keys are **not** always a network name: some networks have a different list per publication type, and those appear as `<network>_<type>` (`facebook_reels`, `facebook_stories`). A network missing from the map does not validate the ratio.
@@ -42,7 +42,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * List the networks with direct messages
+         * List networks with messages
          * @description The subset of `/social_networks` whose conversations can be read and answered from PlanVortex.
          *
          *     **It is a POST and it takes no body.** That is historical, not a design decision, and it is kept as it is because changing the verb would break every integration already calling it. Send an empty body.
@@ -62,7 +62,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the networks that can publish
+         * List networks that publish
          * @description The subset of `/social_networks` that accepts publications. `google_business` is not in it: a local listing receives reviews, it does not receive posts.
          */
         get: operations["getAllowedSocialPublications"];
@@ -82,8 +82,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Return all available clients
-         * @description Return a list of clients ordered by creation date (desc)
+         * List clients
+         * @description The clients the caller has access to, newest first and paginated, optionally with what each one is using of its plan (`getUse`).
          */
         get: operations["getClients"];
         put?: never;
@@ -102,7 +102,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Every client with its organizations, in one call
+         * List clients with organizations
          * @description The whole tree the caller can see: their clients, and inside each one the organizations they have access to.
          *
          *     It exists to save the N+1 that building a client picker otherwise costs. **An app always gets exactly one client** — its own — with every organization of it.
@@ -126,8 +126,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve the list of client permissions
-         * @description Retrieve all client permissions that are allowed in client role creation
+         * List client permissions
+         * @description Every client-level permission that exists, which are the values a client role accepts in `permissions`.
          */
         get: operations["getClientPermissions"];
         put?: never;
@@ -146,13 +146,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Return a client by identifier
-         * @description Return a client by identifier
+         * Get a client
+         * @description One client with its contracted plan and AI settings and, with `getUse`, what it is using of that plan.
          */
         get: operations["getClient"];
         /**
-         * Update a client by identifier
-         * @description Update a client by identifier
+         * Update a client
+         * @description Changes the name of a client and whether it is a person or a company (`client_type`: `personal` or `company`).
          */
         put: operations["updateClient"];
         post?: never;
@@ -171,7 +171,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Configure the client's own AI models (BYOK)
+         * Update AI settings
          * @description Set the client's Bring-Your-Own-Key AI provider configuration per scope. The request body is an object keyed by scope (orchestrator, text, image); a scope set to null clears it. Providers and capabilities are validated against a fixed catalogue. When a scope uses BYOK, its calls are billed to the client's own provider and do NOT consume PlanVortex AI credits, but the plan still has to include AI credits to use the feature. API keys are stored encrypted and never returned; the response client only exposes provider, model and has_api_key per scope. Requires the client:update permission.
          */
         put: operations["updateAiSettings"];
@@ -190,8 +190,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the client's apps
-         * @description The apps of a client. Secrets never travel here: to read one, ask for it explicitly with the `secret` endpoint.
+         * List apps
+         * @description The apps a client has created to call the API, each with its client id, allowed domains and webhook URL. Secrets never travel here: to read one, ask for it explicitly with the `secret` endpoint.
          *
          *     **Needs a USER token, not an app token.** With client credentials it answers `ERROR_CODE_512`. **No plan is required**: apps are on all four plans, the free one included — what the plan decides is how many you can hold at once and how fast you can call.
          */
@@ -199,7 +199,7 @@ export interface paths {
         put?: never;
         /**
          * Create an app
-         * @description Creates the app and its credentials.
+         * @description Creates an app and its client credentials, the `client_id` and `client_secret` an integration exchanges for an access token.
          *
          *     **How many apps fit is decided by the plan**, not by a fixed limit of one: 1 on free, 2 on basic, 5 on pro and 10 on custom. Going over answers `ERROR_CODE_1308`, which carries `limit` and `used` in its `data`. Deleting an app frees its slot immediately, because only live apps count. If you just need to rotate credentials, update the existing app rather than creating another.
          *
@@ -228,15 +228,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get one app
-         * @description The app's record, without its secret. Note the envelope: `{client_app}` here, `{client_apps, total}` in the list.
+         * Get an app
+         * @description One app of the client: its name, client id, allowed domains, redirect URLs and webhook URL, without its secret. Note the envelope: `{client_app}` here, `{client_apps, total}` in the list.
          *
          *     **An app token works here.** This is the one part of `/apps` that does: an app can read and update its own record, but it cannot list, create, delete, or read the secret. **No plan is required**: apps are on all four plans, the free one included.
          */
         get: operations["getClientApp"];
         /**
          * Update an app
-         * @description Updates the app's configuration. `name` is required. `allowed_domains`, `redirect_urls` and `webhook_url` are **kept when you leave them out**: to remove the webhook, send `webhook_url: null` or `""`. Until 28 November 2026 an update without `webhook_url` turned the webhook off; it no longer does.
+         * @description Changes an app's name, allowed domains, redirect URLs or webhook URL. `name` is required. `allowed_domains`, `redirect_urls` and `webhook_url` are **kept when you leave them out**: to remove the webhook, send `webhook_url: null` or `""`. Until 28 November 2026 an update without `webhook_url` turned the webhook off; it no longer does.
          *
          *     Changing `webhook_url` takes effect on the next event; there is no verification handshake. A new or changed URL must be `https://` and point to a public address (error 535, with the reason in `data.reason`). To check it end to end, use «Test webhook» in the app's form in the dashboard.
          *
@@ -266,8 +266,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the app's secret
-         * @description Returns the `client_secret` in clear. It is a separate endpoint precisely so that the secret never travels inside a listing that gets logged, cached or drawn on a screen by accident.
+         * Get an app's secret
+         * @description Returns the app's `client_secret` in clear, the credential your integration exchanges for an access token. It is a separate endpoint precisely so that the secret never travels inside a listing that gets logged, cached or drawn on a screen by accident.
          *
          *     The same secret is what signs the outgoing webhooks (`x-hub-signature`, `x-hub-signature-256`).
          *
@@ -278,7 +278,7 @@ export interface paths {
         get: operations["getClientAppSecret"];
         put?: never;
         /**
-         * Regenerate the app's secret
+         * Regenerate an app's secret
          * @description Rotates the `client_secret` and returns the new one.
          *
          *     **The previous secret stops working the moment this answers** — there is no grace period and no overlap. Anything still holding it gets `invalid_client` from `POST /oauth/token` on its very next call, so roll it out before you rotate, not after.
@@ -304,14 +304,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get root organizations inside client
-         * @description Return a list of organizations inside the client
+         * List root organizations
+         * @description The top-level organizations of a client, paginated, optionally with what each one is using of its plan (`getUse`).
          */
         get: operations["getClientOrganizations"];
         put?: never;
         /**
-         * Create a new root organization inside a client
-         * @description Within a client, organizations can be created to separate and isolate data between them
+         * Create a root organization
+         * @description Creates a top-level organization inside a client, to keep the data of a brand or a customer apart from the rest. Its `actual_plan` assigns it part of the client's contracted resources.
          */
         post: operations["addParentOrganization"];
         delete?: never;
@@ -329,14 +329,14 @@ export interface paths {
         };
         get?: never;
         /**
-         * Update a root organization by identifier
-         * @description Update data from the received organization
+         * Update a root organization
+         * @description Changes the share of the client's plan assigned to a top-level organization (`actual_plan`) and its statistics settings. The new assignment is validated against what is left of the client's plan.
          */
         put: operations["updateParentOrganization"];
         post?: never;
         /**
-         * Delete a root organization by identifier
-         * @description Delete the root organization and all its resources
+         * Delete a root organization
+         * @description Deletes a top-level organization, the organizations that hang from it and their resources, and gives its share of the plan back to the client.
          */
         delete: operations["deleteClientOrganization"];
         options?: never;
@@ -352,7 +352,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List AI publication plans
+         * List AI plans
          * @description Return the organization's AI plans ordered by creation date (desc), paginated. Requires the ai_plans:read permission.
          *
          *     **Active plans by default, archived ones with `archived=true`** — never both at once. Archiving is visibility only (see `POST .../archive`): the plan leaves this listing and keeps every publication it had.
@@ -364,8 +364,8 @@ export interface paths {
         get: operations["getAiPlans"];
         put?: never;
         /**
-         * Create an AI publication plan
-         * @description Create a weekly AI publication plan. The plan is queued in state 'pending' and generated asynchronously by the generate-ai-plans job. When it finishes, your app's `webhook_url` receives `ai_plan_generated` or `ai_plan_failed` (the payload is in the comments specification, `AiPlanWebhookChange`); without a webhook, poll GET by id while state is pending or generating. The webhook is best effort and not retried, so the GET is still the source of truth. Validations at creation: the client plan allows AI (it contracts AI credits; Free does not), the accounts belong to the organization, there are enough AI credits for the deterministic base cost (orchestration + target texts), and there is room in the organization's monthly publication limit. Returns the created plan together with the deterministic cost estimate. Requires the ai_plans:create permission. Since the plan can be generated from a SOURCE (`template` + `source`), part of that validation is the source itself: the article is downloaded, the catalogue is read live and the product pictures are copied — all of it inside this request, so what does not work fails with the user in front of it. A plan whose source did not fit in the week is still created, and says so in ai_plan.warnings (2117). With a Pinterest account in the plan, two more checks run at creation: every Pinterest account needs its board in `destinations` (2118), and a configuration that would leave pins without an image is refused (2119).
+         * Create an AI plan
+         * @description Starts a week of draft publications written by AI for the organization's accounts, from the template and the data you send. The plan is queued in state 'pending' and generated asynchronously by the generate-ai-plans job. When it finishes, your app's `webhook_url` receives `ai_plan_generated` or `ai_plan_failed` (the payload is in the comments specification, `AiPlanWebhookChange`); without a webhook, poll GET by id while state is pending or generating. The webhook is best effort and not retried, so the GET is still the source of truth. Validations at creation: the client plan allows AI (it contracts AI credits; Free does not), the accounts belong to the organization, and there are enough AI credits for the deterministic base cost (orchestration + target texts). Returns the created plan together with the deterministic cost estimate. Requires the ai_plans:create permission. Since the plan can be generated from a SOURCE (`template` + `source`), part of that validation is the source itself: the article is downloaded, the catalogue is read live and the product pictures are copied — all of it inside this request, so what does not work fails with the user in front of it. A plan whose source did not fit in the week is still created, and says so in ai_plan.warnings (2117). With a Pinterest account in the plan, two more checks run at creation: every Pinterest account needs its board in `destinations` (2118), and a configuration that would leave pins without an image is refused (2119).
          */
         post: operations["addAiPlan"];
         delete?: never;
@@ -382,15 +382,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get an AI publication plan by id
+         * Get an AI plan
          * @description Return a single AI plan with its generated publications populated. Read it when your app receives `ai_plan_generated` or `ai_plan_failed`. Without a webhook, this is the endpoint to poll while state is pending or generating. The webhook is not retried, so if your endpoint was down when the plan finished, this GET still tells you how it ended. Requires the ai_plans:read permission.
          */
         get: operations["getAiPlan"];
         put?: never;
         post?: never;
         /**
-         * Delete an AI publication plan and its pending publications
-         * @description Delete the plan **and every publication of it that has not gone out yet**: the generated drafts and, if the plan was already validated, whatever was still scheduled. Two states are deliberately left alone: `sended`, because it is already live on the network and deleting it here would only lose its history while the post stays up, and `publishing`, which the publishing job holds at that very moment.
+         * Delete an AI plan
+         * @description Deletes the plan **and every publication of it that has not gone out yet**: the drafts and, if the plan was validated, whatever was still scheduled. Two states are deliberately left alone: `sended`, because it is already live on the network and deleting it here would only lose its history while the post stays up, and `publishing`, which the publishing job holds at that very moment.
          *
          *     AI credits already spent on generation are NOT refunded (same criterion as X: if the provider charged, we charge). A plan being generated cannot be deleted (state `generating`, error 2102): wait for the job to finish.
          *
@@ -412,7 +412,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Archive an AI publication plan
+         * Archive an AI plan
          * @description Take the plan out of the default listing and move it to the archived one (`GET .../ai_plans?archived=true`). It is **visibility only**: no publication is touched — anything scheduled keeps publishing — no credits are refunded, and nothing is cancelled. It is reversible with `POST .../unarchive` and valid in **any state**, `generating` included, because it does not interrupt the generation job.
          *
          *     Archiving an already archived plan just refreshes `archived_date`. Requires the ai_plans:update permission.
@@ -434,7 +434,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Regenerate the text or the image of one publication of the plan
+         * Regenerate a plan publication
          * @description Asks the model for another version of a single publication, for when the generated one does not work.
          *
          *     **It costs credits, and they are charged per use.** The balance is checked before the call and the real cost is charged afterwards, accumulating in the plan's `credits_spent`. As a reference: regenerating a text is billed around 2 credits and an image around 70, but what is actually charged is the provider's real cost.
@@ -460,8 +460,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Retry a failed AI publication plan
-         * @description Re-queue a failed plan: it goes back to state 'pending' (attempts and error reset) and the background job regenerates it with the SAME data (prompt, accounts, options). As after creation, the end arrives on your webhook as `ai_plan_generated` or `ai_plan_failed`; without one, poll the plan while state is pending or generating. Only valid from state 'failed'. Already-spent credits are NOT refunded and a new generation spends again; drafts left over from the failed attempt are discarded by the generation itself. If the failure was a business error (no AI credits, no monthly publication slots), retrying will fail the same way. Requires the ai_plans:update permission.
+         * Retry an AI plan
+         * @description Queues a failed plan again: it goes back to 'pending' and the background job regenerates it with **the same** prompt, accounts and options. Attempts and error are reset. As after creation, the end arrives on your webhook as `ai_plan_generated` or `ai_plan_failed`; without one, poll the plan while state is pending or generating. Only valid from state 'failed'. Already-spent credits are NOT refunded and a new generation spends again; drafts left over from the failed attempt are discarded by the generation itself. If the failure was a business error (no AI credits, for example), retrying will fail the same way. Requires the ai_plans:update permission.
          */
         post: operations["retryAiPlan"];
         delete?: never;
@@ -480,7 +480,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Unarchive an AI publication plan
+         * Unarchive an AI plan
          * @description Return the plan to the default listing: `archived_date` is cleared. Unarchiving a plan that was not archived does nothing and answers 200. Requires the ai_plans:update permission.
          */
         post: operations["unarchiveAiPlan"];
@@ -500,7 +500,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Validate an AI publication plan
+         * Validate an AI plan
          * @description Validate a generated plan: its draft publications without errors are re-validated and moved to 'ready', and the plan moves to 'validated'. From that point the normal publish-pending flow publishes them at their publish_date. Only valid from state 'generated'. Requires the ai_plans:update permission.
          */
         post: operations["validateAiPlan"];
@@ -518,8 +518,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Compare the results of AI plans
-         * @description What each AI plan achieved with what it published, the aggregate per template and the total — the data behind «which plan worked best?». Requires **both** `ai_plans:read` and `publication_stats:read`: it shows plans and it shows publication metrics.
+         * Compare AI plan results
+         * @description What each AI plan achieved with what it published, with the aggregate per template and the total, to answer «which plan worked best?». Requires **both** `ai_plans:read` and `publication_stats:read`: it shows plans and it shows publication metrics.
          *
          *     **The range filters on the plan's week** (`week_start`), not on when it was created: a plan created today for next week has published nothing and has no results yet.
          *
@@ -546,14 +546,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get a list of roles
-         * @description Return a list of client roles inside the received client
+         * List client roles
+         * @description The roles defined at client level, each with its name and the client permissions it grants, paginated.
          */
         get: operations["getClientRoles"];
         put?: never;
         /**
-         * Create a new client role
-         * @description Allow the creation of new client roles
+         * Create a client role
+         * @description Creates a client-level role with a name and the list of client permissions it grants (see `GET /clients_permissions`).
          */
         post: operations["createClientRole"];
         delete?: never;
@@ -571,14 +571,14 @@ export interface paths {
         };
         get?: never;
         /**
-         * Update a client rol
-         * @description Update the client role received in parameters
+         * Update a client role
+         * @description Replaces the name and the permission list of a client-level role.
          */
         put: operations["updateClientRole"];
         post?: never;
         /**
-         * Delete a client rol
-         * @description Delete the client role received in parameters
+         * Delete a client role
+         * @description Deletes a client-level role, and the users that held it lose the permissions it granted.
          */
         delete: operations["deleteRole"];
         options?: never;
@@ -596,8 +596,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Invite an user to a client role
-         * @description Invite an user to a client role by the email. The user will recieve an invitation to the email
+         * Invite someone to a client role
+         * @description Sends an invitation to an email address and gives the invited user this client-level role.
          */
         post: operations["inviteRole"];
         delete?: never;
@@ -614,8 +614,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get all users of the client role
-         * @description Retrieve all users of the received client role
+         * List users of a client role
+         * @description The users who hold one client-level role, with their username, email and name, paginated.
          */
         get: operations["getUsersInClientRole"];
         put?: never;
@@ -636,13 +636,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Adds the received client role to the received user
-         * @description Adds the received client role to the received user. The user is assigned to he received role
+         * Add a user to a client role
+         * @description Gives an existing PlanVortex user a client-level role, and with it the permissions that role grants.
          */
         post: operations["addUserRole"];
         /**
-         * delete the received user from the received client role
-         * @description delete the received user from the received client role
+         * Remove a user from a client role
+         * @description Takes a client-level role away from a user, who loses the permissions that role granted.
          */
         delete: operations["removeUserRole"];
         options?: never;
@@ -658,8 +658,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get all users of the client in any role
-         * @description Retrieve all users of the received client in any role
+         * List client users
+         * @description Every user who holds any role in the client, with their username, email and name, paginated.
          */
         get: operations["getClientUsers"];
         put?: never;
@@ -678,8 +678,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Catalogue of available integration providers
-         * @description What every provider is and what it can do: whether it has an OAuth token behind it, whether it connects with a link (and what that link needs first), whether it contributes files to the library, whether it is polled for content, whether it has a product catalogue, which file formats it accepts and which fields its configuration form takes.
+         * List integration providers
+         * @description Every third-party tool an organization can connect, and what each one can do. For each provider it says whether it has an OAuth token behind it, whether it connects with a link (and what that link needs first), whether it contributes files to the library, whether it is polled for content, whether it has a product catalogue, which file formats it accepts and which fields its configuration form takes.
          *
          *     Consume this instead of hardcoding a provider list: a new provider shows up here without any client change.
          */
@@ -702,8 +702,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Exchange client credentials for an access token
-         * @description The way an integration authenticates. Send the app's `client_id` and `client_secret` and get back a bearer token to put in `Authorization` on every other call.
+         * Get an access token
+         * @description Exchanges an app's `client_id` and `client_secret` for a bearer token, which is how an integration authenticates. Put the token in `Authorization` on every other call.
          *
          *     **This endpoint is different from the rest of the API in three ways, and all three matter:**
          *
@@ -713,7 +713,7 @@ export interface paths {
          *
          *     Credentials travel either in the body (`client_secret_post`) or in `Authorization: Basic base64(client_id:client_secret)` (`client_secret_basic`). Both are standard and both are accepted.
          *
-         *     **Cache the token until it expires.** The endpoint is rate limited per `client_id` and IP — 30 attempts a minute, and 10 *failures* in five minutes — so asking for a fresh token on every call will eventually get a 429 with a `Retry-After`. A correct integration asks once and refreshes shortly before `expires_in`.
+         *     **Cache the token until it expires.** The endpoint is rate limited per `client_id` and IP — 60 attempts a minute, and 10 *failures* in five minutes — so asking for a fresh token on every call will eventually get a 429 with a `Retry-After`. A correct integration asks once and refreshes shortly before `expires_in`.
          *
          *     What comes back is an access token and nothing else: **no refresh token and no id token**. When it expires, ask again.
          */
@@ -732,7 +732,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List every organization permission that exists
+         * List organization permissions
          * @description Returns the catalogue of organization permissions accepted in the `permissions` property of a role. Static: it does not depend on the caller or on any organization. Only a valid token is required.
          */
         get: operations["getOrganizationPermissions"];
@@ -752,21 +752,21 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get an organization by identifier
+         * Get an organization
          * @description Get one organization by its identifier, with what it is using of its plan (`actual_use`) and what it has been assigned (`actual_asigned`).
          *
          *     **Anyone with a role in the organization can read it**, whatever that role's permissions are, and so can anyone with a client role, an app of the client and a temporal token of this organization. It used to require `organization:read`, and that left a role allowed to connect accounts, create AI plans or publish without knowing how much of the plan was left. `organization:read` now means seeing the plan consumption: `GET /organizations/{id_organization}/use`, `GET /organizations/{id_organization}/limits` and the `plan_use` block of the dashboard.
          */
         get: operations["getOrganization"];
         /**
-         * Update a child organization by identifier
-         * @description Update child organization by its identifier
+         * Update a child organization
+         * @description Changes the share of the client's plan assigned to a child organization (`actual_plan`) and its statistics settings. The new assignment is validated against what is left of the client's plan.
          */
         put: operations["updateOrganizationInsideOrganization"];
         post?: never;
         /**
-         * Delete a child organization by identifier
-         * @description Delete child organization by its identifier
+         * Delete a child organization
+         * @description Deletes an organization, the organizations that hang from it and their resources, and gives its share of the plan back.
          */
         delete: operations["deleteChildOrganization"];
         options?: never;
@@ -782,7 +782,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Complete the connection of a social account
+         * Complete an account connection
          * @description The endpoint the social network sends the user back to after they authorize. It turns the network's callback into one or more PlanVortex accounts.
          *
          *     **You do not build this URL, the network does.** It is the `redirect_uri` inside the link that `GET /organizations/{id_organization}/connect_links` handed out, so the query parameters are whatever the network appends — typically `code` and `state`. Pass them through untouched.
@@ -816,8 +816,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get social accounts
-         * @description Get social accounts list for the current organization paginated
+         * List accounts
+         * @description The social accounts connected to the organization, paginated, with filters by name, network, identifier and capability.
          */
         get: operations["getAccountList"];
         put?: never;
@@ -836,19 +836,19 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get social accounts by identifier
-         * @description Get social account by the received identifier
+         * Get an account
+         * @description One connected social account of the organization: its network, name, username, follower count and current error code, if any.
          */
         get: operations["getAccount"];
         /**
-         * Update social accounts by identifier
-         * @description Update social account by the received identifier
+         * Update an account
+         * @description Changes the name PlanVortex shows for a connected account and its comment settings (`comments_settings`). The connection and its token stay as they are.
          */
         put: operations["updateAccount"];
         post?: never;
         /**
-         * Delete social accounts by identifier
-         * @description Delete social account by the received identifier
+         * Delete an account
+         * @description Disconnects the account from the organization and frees its slot in the plan. Its token is dropped, and the access is revoked on the network when no other connected account shares it.
          */
         delete: operations["deleteAccount"];
         options?: never;
@@ -864,7 +864,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The thread of an account, read live
+         * List comments on an account
          * @description The twin of the publication endpoint, for networks whose comments **do not hang off a publication of yours**.
          *
          *     There are two. On **Google Business** a review hangs off the **listing**, so the account has no publication to ask about: its `publication_external_id` is the listing itself (`locations/{id}`) and `id_publication` is always absent. On **Discord** this is what people tell the brand in the channel itself, outside the threads of your posts: `publication_external_id` is the id of the channel, and `id_publication` is there when the message answers one of your posts.
@@ -892,7 +892,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Conversations of an account
+         * List conversations
          * @description One entry per contact that has talked with this account, most recent first, with the contact already resolved and its unread count.
          *
          *     **The first call can be slow.** If PlanVortex has no message stored for the account yet, it goes to the network, imports the recent conversations and their messages, and only then answers. From then on it reads from our database.
@@ -914,10 +914,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Conversation counts of one account
+         * Count an account's conversations
          * @description How many conversations the account had in a date range, either as a single number or grouped into a series.
          *
-         *     A *conversation* here is one participant on one day: the same contact writing three times in an afternoon counts once, and counts again tomorrow. It is the unit the plan is measured in, not the number of messages.
+         *     A *conversation* here is one participant on one day: the same contact writing three times in an afternoon counts once, and counts again tomorrow. It counts conversations, not messages, and no plan limits them.
          */
         get: operations["getAccountConversationsTotal"];
         put?: never;
@@ -936,7 +936,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List where this account can publish
+         * List destinations
          * @description The places inside the account a publication can go to: on Pinterest, the boards.
          *
          *     **Most networks have none, and that is not a failure of yours.** Connecting the account already says where a publication comes out — the wall, the channel, the profile — so only the networks that answer `destinations: true` in `GET /social_capabilities` have anything to list. Anywhere else this answers error 992.
@@ -962,7 +962,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read one destination and its sections
+         * Get a destination
          * @description One destination with its detail: on Pinterest, the sections of the board, which is what goes in `destination.section_id`.
          *
          *     They are deliberately not in the listing — reading the sections of every board would cost one call to the network per board.
@@ -988,8 +988,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Re-enable a disconnected account
-         * @description Brings back an account that was removed, without going through the authorization again — as long as its stored token still works.
+         * Re-enable an account
+         * @description Brings back an account that was removed without going through the authorization again, as long as its stored token still works.
          *
          *     It takes a **slot of the plan**, so it fails with error 706 when the organization is already at its account limit. It also turns the network's webhooks back on, on any plan but the free one. On the free plan a `whatsapp` or `google_business` account that is not active cannot be enabled (error 516), because everything those networks do needs a paid plan (chat and templates on WhatsApp, reviews on Google Business). One that is already active can still be reconnected.
          *
@@ -1012,7 +1012,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the account's message templates
+         * List message templates
          * @description The templates the **network** has approved for this account. They are read live from the network, not from our database, so a template approved a minute ago shows up here.
          *
          *     The shape of a template is the network's own: PlanVortex does not normalise it.
@@ -1027,7 +1027,7 @@ export interface paths {
         put?: never;
         /**
          * Create a message template
-         * @description Sends a template to the network for approval. The body travels to the network as it is, so its fields are the network's (for WhatsApp: `name`, `language`, `category`, `components`).
+         * @description Sends a new message template to the network for approval; today only WhatsApp has templates. The body travels to the network as it is, so its fields are the network's (for WhatsApp: `name`, `language`, `category`, `components`).
          *
          *     **Approval is not immediate.** The template comes back in a pending state and only becomes usable when the network approves it, which takes minutes or hours and can be refused.
          *
@@ -1040,7 +1040,7 @@ export interface paths {
         post: operations["createMessageTemplate"];
         /**
          * Delete a message template
-         * @description Deletes the template on the network. **The template is identified by query parameters, not by a path segment**, and WhatsApp needs both the id and the name.
+         * @description Deletes a WhatsApp message template on the network, so it can no longer be used to open a conversation. **The template is identified by query parameters, not by a path segment**, and WhatsApp needs both the id and the name.
          *
          *     **WhatsApp only.** No other network implements message templates: asking any of them returns HTTP 500 with `code: 500` (an unhandled server error), not the 1502 you would expect. Check `messages` in `GET /social_capabilities` and that the account is WhatsApp before calling.
          */
@@ -1061,7 +1061,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete every message of an account
+         * Delete an account's messages
          * @description Removes the whole message history PlanVortex stores for this account. **It does not delete anything on the social network**: the conversation is still there, and reading the account again re-imports it.
          */
         delete: operations["deleteMessagesByAccount"];
@@ -1078,8 +1078,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Messages exchanged with one contact
-         * @description The thread with one contact, newest first.
+         * List messages with a contact
+         * @description The messages exchanged between an account and one contact, newest first and paginated.
          *
          *     **Reading the first page marks the thread as read in PlanVortex** (`offset=0` only), which is what makes `unread_messages` go down. **It does not tell the network**, so the contact still sees their messages as unread (grey ticks on WhatsApp, no "Seen" on Messenger or Instagram). That is on purpose: an assistant or an automation that reads the inbox should not tell your customers that somebody saw their message. When a person has seen it, call `POST .../messages/{id_contact}/read`.
          *
@@ -1088,7 +1088,7 @@ export interface paths {
         get: operations["getMessages"];
         put?: never;
         /**
-         * Send a message to a contact
+         * Send a message
          * @description Writes to the contact through the account's network.
          *
          *     **Replying also marks the contact's messages as read on the network**, just before sending, so they see the blue ticks (WhatsApp) or "Seen" (Messenger, Instagram) and then your reply. If marking fails, the message is sent anyway.
@@ -1119,8 +1119,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Mark a conversation as read, on the network too
-         * @description Marks the thread with this contact as read in PlanVortex, as reading its first page does, **and tells the network, so the contact sees it**: blue ticks on WhatsApp, "Seen" on Messenger and Instagram, and the conversation marked read in the Bluesky app.
+         * Mark a conversation as read
+         * @description Marks the thread with this contact as read in PlanVortex **and tells the network, so the contact sees it**. That is the blue ticks on WhatsApp, "Seen" on Messenger and Instagram, and the conversation marked read in the Bluesky app. In PlanVortex it does what reading the first page does.
          *
          *     Call it when a person has actually seen the conversation. Reading messages with `GET` never does this, and replying with `POST .../messages/{id_contact}` does it on its own.
          *
@@ -1145,8 +1145,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One file of a message, fetched from the network
-         * @description Files that arrive in a message (a photo, a video, a voice note, a document, a sticker) **are not stored by PlanVortex**: they stay on the network, and `message_options.files_urls` says where each one is.
+         * Download a message file
+         * @description Fetches one file that arrived in a message (a photo, a video, a voice note, a document, a sticker) from the network and streams it back. These files **are not stored by PlanVortex**: they stay on the network, and `message_options.files_urls` says where each one is.
          *
          *     • **With `url`** (Instagram and Messenger): Meta's own CDN link. It works until Meta expires it.
          *     • **Without `url`** (every WhatsApp file): WhatsApp only hands a file over with the account's token, through a link that lasts five minutes, so there is no link to give you.
@@ -1176,8 +1176,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve a list of possible metrics
-         * @description Retrieve a list of possible metrics
+         * List an account's metrics
+         * @description The raw names of the metrics this account's network reports, which are the values `GET .../metrics` accepts in `names`.
          */
         get: operations["getMetricList"];
         put?: never;
@@ -1196,8 +1196,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve a list of possible metrics
-         * @description Retrieve a list of possible metrics
+         * Get account metrics
+         * @description The statistics of a connected account over a date range, one row per metric and per day, month or year depending on how long the range is.
+         *
+         *     A range of 31 days or less is grouped by day, up to 720 days by month, and beyond that by year (`group` says which). `GET .../metric_list` gives the metric names you can ask for in `names`.
          */
         get: operations["getAccountStats"];
         put?: never;
@@ -1216,16 +1218,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the account's persistent menu
-         * @description The fixed menu shown inside the network's chat. **Only Meta messaging accounts have one** — ask `persistent_menu` in `GET /social_capabilities`; anywhere else this answers error 710.
+         * Get the persistent menu
+         * @description The fixed menu people see inside the account's chat on the network, read live from it.
          *
-         *     It is read live from the network.
+         *     **Only Meta messaging accounts have one**: check `persistent_menu` in `GET /social_capabilities`, because anywhere else this answers error 710.
          */
         get: operations["getPersistentMenu"];
         put?: never;
         /**
-         * Replace the account's persistent menu
-         * @description **Replaces the whole menu.** There is no partial update: what you send is what the chat shows, and an empty array removes it.
+         * Replace the persistent menu
+         * @description Sets the fixed menu of the account's chat on the network, **replacing the whole menu**. There is no partial update: what you send is what the chat shows, and an empty array removes it.
          *
          *     One entry per locale. `default` is the fallback and has to be there.
          */
@@ -1253,7 +1255,7 @@ export interface paths {
         put?: never;
         /**
          * Create or update a product
-         * @description **One endpoint does both.** Send `id` in the body and the existing product is updated; leave it out and a new product is created inside `product_catalog_id`.
+         * @description Creates a product in a Facebook catalogue or updates one that exists: **one endpoint does both**. Send `id` in the body and the existing product is updated; leave it out and a new product is created inside `product_catalog_id`.
          *
          *     `product_catalog_id` travels as a **query parameter** and is required when creating. Without it the call answers error 2000.
          *
@@ -1274,7 +1276,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the account's product catalogues
+         * List product catalogs
          * @description The catalogues owned by the business behind this account.
          *
          *     **`total` is the size of the page, not of the collection.** Meta paginates with cursors and does not return a count, so there is nothing better to report: keep asking with a larger `offset` until a page comes back short.
@@ -1284,7 +1286,7 @@ export interface paths {
         get: operations["getProductCatalogs"];
         put?: never;
         /**
-         * Create a product catalogue
+         * Create a product catalog
          * @description Creates a catalogue under the business behind this account. Only `name` is required.
          *
          *     **The answer carries the identifier, not the object**, even though the field is called `product_catalog`. Read the list back if you need the full catalogue.
@@ -1306,14 +1308,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve list of publications
-         * @description Retrieve list of publications from one account (paginated)
+         * List an account's publications
+         * @description The publications of one account, paginated and filterable by date, text and state.
          */
         get: operations["getAccountPublications"];
         put?: never;
         /**
-         * Create new publications
-         * @description Create new publications. For X (Twitter) accounts, paid actions consume the client's monthly X credit pool (shared across organizations). When a publication is sent immediately, the required credits are checked before publishing and only charged on success. A tweet costs 15 credits, or 200 credits if its text contains a link. Link detection uses the same rule the backend applies: an http(s):// URL, a www. host, or a bare domain with a recognized TLD (regex TWITTER_LINK_REGEX). A scheduled publication does not consume credits when created; it is charged when the background job publishes it. If there are not enough credits at publish time the scheduled publication is left in state 'withErrors' with publication_errors.code = 940 (it is never thrown, and no webhook announces it: read the publication to find out). Publishing immediately without enough credits returns error 940.
+         * Create a publication
+         * @description Schedules a post on one connected account, or publishes it at once, with its text, files and the options of that network. For X (Twitter) accounts, paid actions consume the client's monthly X credit pool (shared across organizations). When a publication is sent immediately, the required credits are checked before publishing and only charged on success. A tweet costs 15 credits, or 200 credits if its text contains a link. Link detection uses the same rule the backend applies: an http(s):// URL, a www. host, or a bare domain with a recognized TLD (regex TWITTER_LINK_REGEX). A scheduled publication does not consume credits when created; it is charged when the background job publishes it. If there are not enough credits at publish time the scheduled publication is left in state 'withErrors' with publication_errors.code = 940 (it is never thrown: your app's webhook receives `publication_failed`). Publishing immediately without enough credits returns error 940.
          *
          *     **An Instagram video can come back in state `publishing`, and that is not an error.** Instagram processes a video before it can be published, and the request waits about 30 seconds for it. If Meta has not finished by then, the response carries `state: "publishing"` and a `pending_publish` object, and PlanVortex keeps asking Instagram about once a minute in the background, for up to 10 minutes. Read the publication again (`GET /organizations/{id_organization}/publish/{id_publication}`) after `pending_publish.next_check` until it is `sended` or `withErrors`. **Do not retry it or create it again**: the first one is still on its way, and a second one would publish the video twice.
          */
@@ -1332,7 +1334,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read what this account allows when publishing
+         * Get publish settings
          * @description What the network says, **right now**, about publishing on this account. Today only TikTok: the networks that answer `publish_settings: true` in `GET /social_capabilities`. Anywhere else this answers error 2508.
          *
          *     TikTok's content sharing guidelines ask any app that posts to TikTok to show the user, before posting:
@@ -1364,10 +1366,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Update a publication (from its account)
-         * @description Update publication by identifier
-         *
-         *     This is the same operation as `PUT /organizations/{id_organization}/publish/{id_publication}`, reachable from the account. Both accept the same body and do the same thing; use whichever path you already have the identifiers for.
+         * Update a publication from its account
+         * @description The same update as `PUT /organizations/{id_organization}/publish/{id_publication}`, reached through the account that owns the publication. Both accept the same body and do the same thing; use whichever path you already have the identifiers for.
          *
          *     **A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.
          */
@@ -1387,8 +1387,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read the account's timeline on the network
-         * @description What the account has actually published **on the social network**, whoever published it — including posts written outside PlanVortex.
+         * List the account's network posts
+         * @description What the account has actually published **on the social network**, whoever published it, including posts written outside PlanVortex.
          *
          *     This is not the same question as `GET /organizations/{id_organization}/publish`, which lists what PlanVortex has scheduled or sent. Use this one to show the real feed; use that one to manage your own publications.
          *
@@ -1412,7 +1412,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace the organization's brand context for AI
+         * Update the AI brand context
          * @description The brand context every AI plan of this organization starts from: what the business does, who it talks to, the tone, what must never appear.
          *
          *     **It replaces the whole context, it is not a patch.** A field you leave out is erased, and an empty body removes the context entirely — after which plans run on their own prompt alone.
@@ -1435,8 +1435,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The inbox: first-level comments across the whole organization
-         * @description Served from PlanVortex's database, so it costs nothing and calls no social network. It is a **snapshot**: `collected_date` says when each row was last read. Open a thread to see what the network says right now.
+         * List comments
+         * @description The inbox of first-level comments across the organization, served from PlanVortex's database, so it costs nothing and calls no network. It is a **snapshot**: `collected_date` says when each row was last read. Open a thread to see what the network says right now.
          *
          *     Ordered by `creation_date` descending — the date on the network, not the date we collected it — so rows from every network interleave correctly.
          *
@@ -1464,8 +1464,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Mark as read, or hide on the network
-         * @description Two different kinds of change, accepted together because a panel changes them from the same place:
+         * Update a comment
+         * @description Marks a comment as read in PlanVortex, or hides or shows it on the social network. The two changes are accepted together because a panel changes them from the same place:
          *
          *     - `read` is **yours**. It touches no social network, costs nothing and can always be set.
          *     - `hidden` **touches the network**, and not every network allows it — LinkedIn and Google Business have no hide endpoint at all and return error `946`. Check `GET /social_comment_actions` before offering the control. Hiding is moderating what **others** write: your own comments cannot be hidden on any network (error `2603`), only deleted. On TikTok, showing a comment that TikTok's moderation or its author's privacy settings keep hidden does not work, and the answer is error `2809`.
@@ -1475,8 +1475,8 @@ export interface paths {
         put: operations["updateComment"];
         post?: never;
         /**
-         * Delete the comment on the social network
-         * @description Deletes it **on the network** and marks the row `deleted: true` here. The row is kept on purpose rather than removed: if it were removed, the next read of the thread — or the webhook, which repeats — would create it again.
+         * Delete a comment
+         * @description Removes the comment **on the social network itself** and marks the stored row `deleted: true`. The row is kept on purpose rather than removed: if it were removed, the next read of the thread — or the webhook, which repeats — would create it again.
          *
          *     Which comments you may delete depends on the network and on whose comment it is, and the two cases use different permissions of the network's own: `delete_own` for yours, `delete_others` for somebody else's. Instagram, X and TikTok refuse the second; **on Google Business the only thing that can be deleted is your own reply**, never a review. Reading `GET /social_comment_actions` first is the difference between a button that works and one that always errors.
          *
@@ -1500,8 +1500,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * One file of a comment, fetched from the network
-         * @description Files in a comment (a photo, a GIF, a sticker, a video) **are not stored by PlanVortex**: they stay on the network, and the comment's `files_urls` says where each one is. This endpoint asks the network for the file now and streams it back without keeping a copy. `index` is the file's position in `files_urls`.
+         * Download a comment file
+         * @description Fetches one file of a comment (a photo, a GIF, a sticker, a video) from the network now and streams it back without keeping a copy. These files **are not stored by PlanVortex**: they stay on the network, and the comment's `files_urls` says where each one is. `index` is the file's position in `files_urls`.
          *
          *     You need it when a file has no `url`, or when its `url` stopped loading:
          *
@@ -1536,8 +1536,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The replies to a comment, read live
-         * @description Second level, read against the network like the thread — and, on X, charged the same way.
+         * List replies to a comment
+         * @description The second level of a comment thread, read live from the network like the thread itself and, on X, charged the same way.
          *
          *     Your own replies written in the last few minutes are injected into the first page even when the network does not list them yet: networks index what you just wrote with a delay, and without this you would post a reply, refresh, and see nothing.
          *
@@ -1566,8 +1566,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reply in public
-         * @description Posts a **public** reply on the social network. This is not the same as replying privately to whoever commented — that is a Messenger feature and lives in the messaging endpoints.
+         * Reply to a comment
+         * @description Posts a **public** reply to a comment or a review on the social network it came from. Replying privately to whoever commented is a different thing: a Messenger feature that lives in the messaging endpoints.
          *
          *     The reply is stored immediately, with `author.is_own: true`, without waiting for the network to index it, and the comment it answers is left `replied: true` and `read: true` with `our_reply_external_id` pointing at it.
          *
@@ -1598,7 +1598,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the connection links of every connectable network
+         * List connection links
          * @description The authorization URL of each network, so the user can connect an account to this organization.
          *
          *     **A network that cannot produce a link simply does not appear.** That is a legitimate answer, not a failure: it is what happens with `discord` in an organization that has not saved its own bot credentials yet (see `PUT /organizations/{id_organization}/social_credentials/{social_network}`).
@@ -1631,7 +1631,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Read a connect session
+         * Get a connect session
          * @description What your user authorized, so your app can show its own account picker. It only exists for temporal tokens issued with `account_selection=integrator`.
          *
          *     **What arrives at your `redirect_uri`**: `connect_session` and `social_network`, never account ids. When the connection did not finish there is also `error`: the network's own value (`access_denied` when the person cancelled), `no_accounts` when the network returned none (on `instagram`, an account that is not a business account linked to a page), or `connect_failed` together with our `error_code`. In those three cases the session is still `pending` and the person can try again with the same link.
@@ -1659,7 +1659,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Confirm the accounts of a connect session
+         * Confirm a connect session
          * @description Enables the accounts your user picked and closes the session. Send an empty list if they picked none: the session closes and nothing is enabled.
          *
          *     **All or nothing.** If the new accounts do not fit in the plan, the answer is 706 with `{limit, used, requested}` and **none** of them is enabled, so you can show that number as it is. Accounts with `already_enabled: true` do not count.
@@ -1681,8 +1681,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the contacts of an organization
-         * @description Newest first. `search` is a full-text search over the name, and `extra_data` filters by your own fields — which is what makes it possible to ask for "the contacts of this campaign" without keeping a second database.
+         * List contacts
+         * @description The people the organization talks to through its accounts, newest first. `search` is a full-text search over the name, and `extra_data` filters by your own fields — which is what makes it possible to ask for "the contacts of this campaign" without keeping a second database.
          *
          *     **A WhatsApp contact may have no phone number.** Since 2026 Meta leaves the number out for people who use a WhatsApp username and have not dealt with that business number by phone in the last 30 days. Such a contact's WhatsApp `external_identifier` is their `user_id` (the BSUID, e.g. `ES.13491208655302741918`), not a phone number, so don't show it or dial it as one. You can still write to them: PlanVortex sends through the BSUID. When their number arrives later, the same contact gets it as `external_identifier` and keeps its `_id` and its messages.
          */
@@ -1696,7 +1696,7 @@ export interface paths {
          */
         post: operations["createContact"];
         /**
-         * Delete every contact of an organization
+         * Delete all contacts
          * @description Deletes all the contacts of the organization **and every message exchanged with them**. There is no confirmation step and no undo.
          *
          *     Nothing is deleted on the social networks: the conversations are still there, and reading an account again re-imports the contacts.
@@ -1715,13 +1715,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get one contact
-         * @description The contact's record. Note the envelope: this one answers `{contact}`, while the list answers `{contacts, total}`.
+         * Get a contact
+         * @description One contact of the organization, with the identifiers it has on each network and your own `extra_data`. Note the envelope: this one answers `{contact}`, while the list answers `{contacts, total}`.
          */
         get: operations["getContact"];
         /**
          * Update a contact
-         * @description Updates the contact's fields. **It answers `{success: true}`, not the updated contact** — read it back if you need the new state.
+         * @description Changes a contact's name, picture, network identifiers or your own `extra_data` fields. **It answers `{success: true}`, not the updated contact** — read it back if you need the new state.
          */
         put: operations["updateContact"];
         post?: never;
@@ -1743,8 +1743,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Conversation counts of the whole organization
-         * @description The same count as the per-account endpoint, adding up every account of the organization. Use it for the plan-consumption screen; use the per-account one to compare channels.
+         * Count organization conversations
+         * @description The same count as the per-account endpoint, adding up every account of the organization. Use it for the total; use the per-account one to compare channels.
          */
         get: operations["getOrganizationConversationsTotal"];
         put?: never;
@@ -1763,8 +1763,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The whole home screen in one call
-         * @description Composes every block of the home screen in a single round trip: operational health, publications, publication metrics, account metrics, plan use, AI plans, the best AI plans and unread messages.
+         * Get the dashboard
+         * @description Every block of an organization's home screen in one call: health, publications, metrics, plan use, AI plans and unread messages.
          *
          *     **A block the caller cannot read is omitted, not refused.** The endpoint lets in anyone who can read at least one block (the organization, publications, publication stats, account stats, accounts, messages or AI plans) and then checks each block on its own: somebody who can only see publications gets their home with that block, not a 403. A caller who can read none of them gets `520`. `available_blocks` says which blocks were allowed, so an absent block for lack of permission and an absent block for lack of data can be drawn differently.
          *
@@ -1787,14 +1787,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the integrations of an organization
-         * @description Requires the `integrations:read` permission (`client_organization_integrations:read` for apps).
+         * List integrations
+         * @description The third-party tools connected to the organization, such as a Google Drive account, an RSS feed or a WooCommerce store, with their configuration. Requires the `integrations:read` permission (`client_organization_integrations:read` for apps).
          */
         get: operations["getIntegrations"];
         put?: never;
         /**
          * Connect an integration
-         * @description Creates the connection. The body depends on the provider:
+         * @description Connects a third-party tool to the organization, such as a Google Drive account, an RSS feed or a WooCommerce store. The body depends on the provider:
          *
          *     - `google_drive`: `{ provider, code }`, where `code` is the OAuth code returned to the redirect of `connect_link`. It is single-use, so the plan allowance is checked **before** the exchange.
          *     - `rss`: `{ provider, url, id_accounts, template?, publication_type?, auto_publish?, import_image? }`. The feed is read once to validate it and to take its title, and every item it already has is recorded as seen — connecting a blog never publishes its back catalogue.
@@ -1817,13 +1817,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get one integration
-         * @description Requires the `integrations:read` permission.
+         * Get an integration
+         * @description One integration of the organization, with its provider, its configuration and its current error, if any.
+         *
+         *     Requires the `integrations:read` permission.
          */
         get: operations["getIntegration"];
         /**
          * Update an integration
-         * @description Only what the user owns: its name, whether it is enabled and its `config` (merged, not replaced — `seen_guids` and `last_checked` belong to the job). Credentials are never updated here; for that, `POST .../reconnect`. Changing a feed's `url` here keeps the items it had already seen, so the new feed's back catalogue would be published on the next sweep — change a feed's URL through `/reconnect`, which revalidates it and marks its current items as seen.
+         * @description Changes an integration's name, whether it is enabled, and its `config`. The config is merged, not replaced: `seen_guids` and `last_checked` belong to the job. Credentials are never updated here; for that, `POST .../reconnect`. Changing a feed's `url` here keeps the items it had already seen, so the new feed's back catalogue would be published on the next sweep — change a feed's URL through `/reconnect`, which revalidates it and marks its current items as seen.
          *
          *     **A store's `config` cannot be edited at all** (`2220`, and nothing of the request is applied): its `url` decides which server receives the stored key, so whoever could change it could send the key, which also reads the store's orders and customers, anywhere. Changing store is reconnecting, which tries the key against the new URL.
          *
@@ -1834,12 +1836,12 @@ export interface paths {
         put: operations["updateIntegration"];
         post?: never;
         /**
-         * Disconnect an integration
+         * Delete an integration
          * @description Revokes the credentials at the provider, when the provider allows it, and deletes the connection.
          *
          *     **A WooCommerce key cannot be revoked from outside**: WooCommerce does not let an app delete its own key. Tell the user to delete it in WooCommerce → Settings → Advanced → REST API; it is the one whose description starts with "PlanVortex - API" (when it was created with the button) and whose key ends in `config.key_ending`. Until then the key stays alive in their WordPress, unused.
          *
-         *     Files already imported are **not** touched: they are your files, in your library, counting against your storage. Disconnecting Drive never empties anyone's library.
+         *     Files already imported are **not** touched: they are your files, in your library. Disconnecting Drive never empties anyone's library.
          *
          *     Requires the `integrations:delete` permission.
          */
@@ -1857,8 +1859,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Short-lived configuration for the provider's own file picker
-         * @description Everything the browser needs to open Google's Picker: a fresh access token for the connected account (scope `drive.file`, ~1 hour), the browser API key and the project number that acts as the Picker's `appId`.
+         * Get the file picker configuration
+         * @description Short-lived settings the browser needs to open the provider's own file picker. For Google Drive's Picker: a fresh access token for the connected account (scope `drive.file`, ~1 hour), the browser API key and the project number that acts as the Picker's `appId`.
          *
          *     Behind `files:create` and **not** `files:read`: whoever cannot put files into the library has no use for a Drive token.
          *
@@ -1881,7 +1883,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Products of a connected store
+         * List store products
          * @description One page of the catalogue of an integration whose provider has `catalog: true` (a WooCommerce store), to choose the products of a `from_catalog` AI plan. Read **live** from the store on every call.
          *
          *     - **Paginated by an opaque `cursor`**, not by page number: send back `next_cursor` as it came, and stop when it is absent.
@@ -1912,7 +1914,7 @@ export interface paths {
         put?: never;
         /**
          * Reconnect an integration
-         * @description Renews the credentials of an integration that already exists — the OAuth token expired or the provider revoked it (`2203`) — or revalidates a feed's configuration, **on the same document**.
+         * @description Renews the credentials of an existing integration, or revalidates a feed's configuration, **on the same document**. Use it when the OAuth token expired or the provider revoked it (`2203`).
          *
          *     The body is the same one you would send to connect: `{ provider, code }` for an OAuth provider, or the form fields for a feed or a store. A store can also be reconnected with its approval button: `connect_link` with `id_integration`, and no call here. It is handled by the same provider logic, so a feed that still cannot be read is still a `2205`.
          *
@@ -1939,7 +1941,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Connection link of a provider (OAuth or a store's approval page)
+         * Get an integration connect link
          * @description The link to send the user to, for providers whose `connect_link` is true; anything else returns `2201`.
          *
          *     - `google_drive`: Google's consent screen. The user comes back to `{FRONT_APP}/connect/integration/google_drive` with a `code` to post to `POST /organizations/{id_organization}/integrations`.
@@ -1966,8 +1968,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve actual limitations for the received organization
-         * @description etrieve actual limitations for the received organization
+         * Get organization limits
+         * @description The limits in force for an organization: accounts, integrations, apps, X credits and AI credits.
          */
         get: operations["getOrganizationLimits"];
         put?: never;
@@ -1986,7 +1988,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Account metrics of the organization
+         * Get organization metrics
          * @description Account statistics added up across the organization, on the axis asked for in `group_by`.
          *
          *     **Not every metric adds up the same way.** `impressions` over a week is the sum of the seven days, but `followers` is the *last* value of each account: adding up seven snapshots of "1.200 followers" would report 8.400. The aggregation already knows which is which — do not add up the series yourself.
@@ -2010,14 +2012,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get child organizations of the received organization
-         * @description Return a list of child organizations inside the received organization
+         * List child organizations
+         * @description The organizations that hang from this one, paginated, optionally with what each one is using of its plan (`getUse`).
          */
         get: operations["getChildOrganizations"];
         put?: never;
         /**
-         * Create a child organization inside the received organization
-         * @description Create a new child organization with its own resources inside the received parent organization
+         * Create a child organization
+         * @description Creates an organization that hangs from this one, with its own share of the client's resources set in `actual_plan`.
          */
         post: operations["createOrganizationInsideOrganization"];
         delete?: never;
@@ -2034,7 +2036,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List publications with their metrics
+         * List publications with metrics
          * @description Publications sent in the range, each with its last known normalized metrics, ordered by the requested metric. Covers the organization **and its children**.
          *
          *     Two things to keep in mind when reading the response:
@@ -2061,7 +2063,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Publication counts of the range
+         * Get publication counts
          * @description How many publications there are by state, by network and by day.
          *
          *     **`by_day` and `published_by_day` answer different questions over different sets.** `by_day` counts by *creation* date — work done — and `published_by_day` counts by *publish* date and only what actually went out. A publication written last month and published yesterday appears in the second and not in the first, which is the normal case for anybody scheduling two weeks ahead.
@@ -2083,7 +2085,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Best publications of the range
+         * List top publications
          * @description The publications with the highest value of one metric.
          *
          *     **A publication whose network does not report that metric does not compete**, it is left out of the ranking rather than ranked as a zero. That is why asking for `saves` can return fewer rows than asking for `engagement`.
@@ -2105,8 +2107,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve list of publications
-         * @description Retrieve all publications of the organization (paginated)
+         * List publications
+         * @description Every publication of the organization, paginated and filterable by date, text, network, account and state.
          */
         get: operations["getPublications"];
         put?: never;
@@ -2125,23 +2127,23 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve publication by identifier
-         * @description Retrieve publication by identifier.
+         * Get a publication
+         * @description One publication with its text, files, state, schedule and, if it failed, the errors the network returned.
          *
          *     A **deleted** publication answers error 917, the same as one that never existed: the delete is soft on our side, but it is a delete for the API.
          */
         get: operations["getPublication"];
         /**
-         * Update publication by identifier
-         * @description Update publication by identifier
+         * Update a publication
+         * @description Changes the text, files, publication date or state of a publication in PlanVortex.
          *
          *     **A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.
          */
         put: operations["updatePublication"];
         post?: never;
         /**
-         * Delete publication by identifier
-         * @description Delete publication by identifier. It stops being readable by identifier afterwards, so deleting twice answers error 917. For an already-sent X (Twitter) publication, removing the tweet on X is a paid action that consumes 15 X credits; it is only removed on X when there are enough credits. Returns error 940 when the X credit pool is exhausted.
+         * Delete a publication
+         * @description Deletes a publication in PlanVortex and, if it was already sent, removes the post from the network too. It stops being readable by identifier afterwards, so deleting twice answers error 917. For an already-sent X (Twitter) publication, removing the tweet on X is a paid action that consumes 15 X credits; it is only removed on X when there are enough credits. Returns error 940 when the X credit pool is exhausted.
          *
          *     **On Telegram there is a 48-hour window.** Past it the Bot API refuses to delete a message whatever the bot's role is, and the answer is error 966 with `published_date` and `max_hours` in `data` — so the sensible thing is to grey the button out rather than offer it and fail. Error 969 is the other case: the bot is no longer allowed to delete there. And an album is several messages: all of them go, or the post would be left half-published in the channel.
          *
@@ -2161,8 +2163,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The thread of a publication, read live
-         * @description Asks the social network and reconciles with what is stored: the network wins on text, counters and existence; the stored copy only contributes `_id`, `read` and `replied`. Comments the network no longer returns are marked deleted and stop appearing in the inbox.
+         * List comments on a publication
+         * @description Reads the comment thread of a publication live from the social network and reconciles it with what is stored. The network wins on text, counters and existence; the stored copy only contributes `_id`, `read` and `replied`. Comments the network no longer returns are marked deleted and stop appearing in the inbox.
          *
          *     **On X this call costs money.** X bills per unit read, so the response carries `credits_consumed` with what this particular read spent from the client's monthly pool. It is `0` on every other network. Charging happens after the read and by real units: a failed call charges nothing, and a page with three replies is not charged for fifty.
          *
@@ -2189,8 +2191,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get metrics from the received publication
-         * @description Get metrics from the received publication. Retrieve only metrics associated to the social network of the publication. For X (Twitter) publications, fetching metrics on demand is a paid owned-read that consumes 1 X credit from the client's monthly pool; returns error 940 when it is exhausted.
+         * Get publication metrics
+         * @description Reads a publication's current metrics from its social network, with only the metrics that network reports. For X (Twitter) publications, fetching metrics on demand is a paid owned-read that consumes 1 X credit from the client's monthly pool; returns error 940 when it is exhausted.
          *
          *     Fields the network did not report are **omitted from the response**, which is not the same as a zero — see the `PublicationStats` schema.
          */
@@ -2213,7 +2215,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Retry a failed publication
+         * Retry a publication
          * @description Sends a publication that ended in state `withErrors` to its social network again, WITHOUT changing its content.
          *
          *     The publication is sent during the request, so the response already carries the outcome: `state: "sended"` if it went out, or `state: "withErrors"` with the errors of THIS attempt if it failed again. An Instagram video can also come back in `publishing` with `pending_publish`: the attempt goes on in the background, and the retry is already spent (see `pending_publish` in `Publication`).
@@ -2239,7 +2241,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get the measured history of a publication
+         * Get a publication's metric history
          * @description Time series of everything already measured for this publication: one row per day, from oldest to newest.
          *
          *     Unlike `/metrics`, this endpoint **does not call the social network** and therefore **never consumes X (Twitter) credits** — it only reads what the collector already stored. Use it to draw a publication's evolution; use `/metrics` only when you deliberately want a fresh read.
@@ -2265,18 +2267,18 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the roles of an organization
+         * List organization roles
          * @description Returns the roles defined in the organization, paginated.
          *
-         *     Access: the caller needs either the client-level permission `client_organization_roles:read` or the organization-level permission `organization_roles:read`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_roles:read` or the organization-level permission `organization_roles:read`.
          */
         get: operations["getOrganizationRoles"];
         put?: never;
         /**
-         * Create a role in an organization
-         * @description Creates a role with its permission list. The name must be unique within the organization (error `1205`) and every permission must be a valid organization permission (error `1201`).
+         * Create an organization role
+         * @description Creates a role inside the organization with the list of organization permissions it grants. The name must be unique within the organization (error `1205`) and every permission must be a valid organization permission (error `1201`).
          *
-         *     Access: the caller needs either the client-level permission `client_organization_roles:create` or the organization-level permission `organization_roles:create`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_roles:create` or the organization-level permission `organization_roles:create`.
          */
         post: operations["createOrganizationRole"];
         delete?: never;
@@ -2294,20 +2296,20 @@ export interface paths {
         };
         get?: never;
         /**
-         * Update a role
+         * Update an organization role
          * @description Replaces the name and the permission list of the role. **Both properties are overwritten**, so send the complete permission list and not just the ones you are adding.
          *
          *     Default roles cannot be updated (error `1207`).
          *
-         *     Access: the caller needs either the client-level permission `client_organization_roles:update` or the organization-level permission `organization_roles:update`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_roles:update` or the organization-level permission `organization_roles:update`.
          */
         put: operations["updateOrganizationRole"];
         post?: never;
         /**
-         * Delete a role
-         * @description Deletes the role. Users that belonged to it lose the permissions it granted. Default roles cannot be deleted (error `1207`).
+         * Delete an organization role
+         * @description Deletes a role of the organization, and the users that belonged to it lose the permissions it granted. Default roles cannot be deleted (error `1207`).
          *
-         *     Access: the caller needs either the client-level permission `client_organization_roles:delete` or the organization-level permission `organization_roles:delete`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_roles:delete` or the organization-level permission `organization_roles:delete`.
          */
         delete: operations["deleteOrganizationRole"];
         options?: never;
@@ -2325,14 +2327,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Invite somebody to a role by email
+         * Invite someone to an organization role
          * @description Sends an invitation email with a temporary link and assigns the invited user to the role.
          *
          *     If nobody exists with that address, a disabled user is created and enabled when the invitation is accepted. If the address is already a disabled invited user, the invitation is re-sent.
          *
-         *     Returns `609` if the address is not valid and `508` if the email could not be sent.
+         *     Returns `609` if the address is not valid and `508` if the email could not be sent. A person has to have their own email verified to invite, or the answer is `546`; an app token is not asked for it.
          *
-         *     Access: the caller needs either the client-level permission `client_organization_roles:create` or the organization-level permission `organization_roles:create`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_roles:create` or the organization-level permission `organization_roles:create`.
          */
         post: operations["inviteUserToOrganizationRole"];
         delete?: never;
@@ -2349,12 +2351,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the users of a role
+         * List users of an organization role
          * @description Returns the users that belong to the role, with the roles each of them holds in this organization. Paginated.
          *
          *     A user that no longer exists in the identity provider is skipped instead of breaking the listing, so `users` may be shorter than `total`.
          *
-         *     Access: the caller needs either the client-level permission `client_organization_users_roles:read` or the organization-level permission `organization_users_roles:read`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_users_roles:read` or the organization-level permission `organization_users_roles:read`.
          */
         get: operations["getUsersInOrganizationRole"];
         put?: never;
@@ -2375,19 +2377,19 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Add an existing user to a role
-         * @description Adds a user who already exists to the role. Idempotent: adding the same user twice does nothing.
+         * Add a user to an organization role
+         * @description Gives a user who already has a PlanVortex account a role in the organization, with the permissions it grants. Idempotent: adding the same user twice does nothing.
          *
-         *     The organization cannot exceed the number of users its plan allows (error `1109`). To bring in somebody who is not a PlanVortex user yet, use the invite endpoint instead.
+         *     Users are unlimited on every plan. To bring in somebody who is not a PlanVortex user yet, use the invite endpoint instead.
          *
-         *     Access: the caller needs either the client-level permission `client_organization_users_roles:create` or the organization-level permission `organization_users_roles:create`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_users_roles:create` or the organization-level permission `organization_users_roles:create`.
          */
         post: operations["addUserToOrganizationRole"];
         /**
-         * Remove a user from a role
-         * @description Removes the user from the role. The last user of a default role can be removed too: an organization's `Admin` role is allowed to end up with nobody in it.
+         * Remove a user from an organization role
+         * @description Takes a role in the organization away from a user, who loses the permissions it granted. The last user of a default role can be removed too: an organization's `Admin` role is allowed to end up with nobody in it.
          *
-         *     Access: the caller needs either the client-level permission `client_organization_users_roles:delete` or the organization-level permission `organization_users_roles:delete`. Every endpoint under this organization also requires the client plan to allow at least 2 users (error `511` otherwise).
+         *     Access: the caller needs either the client-level permission `client_organization_users_roles:delete` or the organization-level permission `organization_users_roles:delete`.
          */
         delete: operations["removeUserFromOrganizationRole"];
         options?: never;
@@ -2404,8 +2406,8 @@ export interface paths {
         };
         get?: never;
         /**
-         * Save the organization's own application credentials for a network
-         * @description **Bring your own bot.** On every network but one, the application talking to the social network is PlanVortex's. On `discord` it is the client's: the organization creates its own application in Discord's developer portal and saves its credentials here.
+         * Save own app credentials
+         * @description Saves the organization's own Discord application (its client id, secret and bot token), which that network needs before any account can connect. **Bring your own bot.** On every network but one, the application talking to the social network is PlanVortex's. On `discord` it is the client's: the organization creates its own application in Discord's developer portal and saves its credentials here.
          *
          *     The reason is not technical. The permission that lets an application read the **text** of messages (`MESSAGE_CONTENT`) is reviewed **per application** once it is reachable by more than 10.000 users, so one shared application would drag every client on the platform into an annual review the first time a single community grew. This way the exposure stays with the client that caused it.
          *
@@ -2422,7 +2424,7 @@ export interface paths {
         put: operations["updateOrganizationSocialCredentials"];
         post?: never;
         /**
-         * Remove the organization's own credentials for a network
+         * Delete own app credentials
          * @description The organization stops being able to connect accounts on that network, and the network disappears from `connect_links` again.
          *
          *     **Accounts already connected are not touched.** Publishing through a Discord channel goes out through that channel's incoming webhook, which does not depend on these credentials — what stops working is reading comments and statistics, which needs the bot.
@@ -2441,8 +2443,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Issue a temporal connect token for an end user
-         * @description Returns a URL that lets **a person** connect a social account to this organization, without that person having a PlanVortex account and without your `client_secret` ever leaving your server.
+         * Issue a temporal connect token
+         * @description Returns a URL that lets **a person** connect a social account to this organization without a PlanVortex account of their own. Your `client_secret` never leaves your server.
          *
          *     It exists because **an app cannot connect accounts**: `connect_links` and `account-connect` refuse app credentials with error 519, since authorizing Instagram is an OAuth flow with a human in front of it. The shape of the integration is therefore:
          *
@@ -2487,8 +2489,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * How many comments are waiting
-         * @description The badge number. Counts unread, non-deleted comments of the organization, leaving out the ones you wrote yourself.
+         * Count unread comments
+         * @description The number for the inbox badge: unread, non-deleted comments of the organization, leaving out the ones you wrote yourself.
          *
          *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
          */
@@ -2509,7 +2511,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Unread messages in the organization
+         * Count unread messages
          * @description How many incoming messages are still unread across every account of the organization, in total and per account. `total` is the number for a badge; `accounts` says which account holds them, so an inbox can mark the right one instead of making the user open each. It costs one query: do not compute it by walking the conversations.
          */
         get: operations["getUnreadMessages"];
@@ -2529,7 +2531,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the files of an organization, with filters and pagination
+         * List files
          * @description The organization's file library: images and videos, newest first. Covers are not listed: a cover belongs to its video.
          *
          *     Every filter is optional and they combine with each other (AND). `total` counts what matches the filters, not the whole library. A value that does not fit is an `813`, never a filter silently ignored.
@@ -2541,8 +2543,8 @@ export interface paths {
         get: operations["getUploads"];
         put?: never;
         /**
-         * Upload new file
-         * @description Upload a new file to the received organization.
+         * Upload a file
+         * @description Adds an image or a video to the organization's file library, ready to attach to publications.
          *
          *     **It is not stored forever.** It is deleted when it goes 30, 60 or 90 days without use, depending on the plan (see `cleanup_date`), and there is a daily upload limit (error `815`).
          *
@@ -2563,12 +2565,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve a file by identifier
-         * @description Retrieve a file by identifier, with the publications that have not gone out yet and use it.
+         * Get a file
+         * @description One file of the library with its details, and the publications that have not gone out yet and use it.
          */
         get: operations["getUpload"];
         /**
-         * Update file by identifier
+         * Update a file
          * @description Update an uploaded file: its cover, and whether it is made with AI. Only the properties sent are changed.
          *
          *     **Made with AI.** `{"ai_generated": true}` marks it (`source: "user"`), `{"ai_generated": false}` unmarks it. What PlanVortex's planner generated cannot be unmarked (`811`). Changing the mark also updates `ai_generated.image` on the publications that use the file and have not been sent yet.
@@ -2576,8 +2578,8 @@ export interface paths {
         put: operations["updateUpload"];
         post?: never;
         /**
-         * Delete file by identifier
-         * @description Delete a file by identifier. Deleting a video also deletes its cover.
+         * Delete a file
+         * @description Removes a file from the organization's library, and a video's cover with it.
          *
          *     A file that a pending publication uses (`draft`, `ready`, `publishing` or `withErrors`) is not deleted: error `808`, with the publications in `data.publications`. Send `forceDelete=true` to delete it and take it out of them. What was already published stays on the networks.
          */
@@ -2597,7 +2599,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Delete several files, by identifier or by filter
+         * Delete several files
          * @description Deletes the files in `ids`, or the ones that match `filter`. Send one of the two, never both.
          *
          *     **Try it first with `dry_run: true`.** The answer has the same shape and nothing is deleted: `deleted` and `freed_bytes` say what the real call would do.
@@ -2627,7 +2629,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Import files into the library from a connected integration
+         * Import files from an integration
          * @description Brings files the user picked in the provider (Google Drive's own Picker) into the organization's library. See the Integrations schema for how to connect one and get the picker token.
          *
          *     The checks run in this order, and the order matters: format first (before touching the network — downloading 180 MB only to reject the format would be absurd), then the client's daily upload limit, then a streamed download that counts the bytes as they arrive and aborts on the limit (the size the provider declares is informative and is never trusted), then HEIC→JPEG conversion where needed.
@@ -2653,7 +2655,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Storage used by an organization, and what is about to expire
+         * Get the storage summary
          * @description How much the organization's files take up, in bytes. It is information, because no plan has a storage limit. It counts the files of every member, whoever asks, except `expiring_soon`.
          *
          *     `organization` is this organization alone, split by kind. It includes covers and the files of every member, so the sizes you add up from the listing can be lower.
@@ -2683,7 +2685,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Plan consumption of the organization
+         * Get plan usage
          * @description What this organization has been assigned, what it is using, and the limits in force, in one call.
          *
          *     It exists so that drawing a progress bar does not mean asking for the client's whole organization list — which is what it used to take, and which needs a client-level permission an organization user has no reason to have.
@@ -2707,8 +2709,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Retrieve all users in the received organization
-         * @description Retrieve all users with any role in the received organization
+         * List organization users
+         * @description Every user who holds any role in the organization, with their username, email and name.
          */
         get: operations["getUserInOrganizationRole"];
         put?: never;
@@ -2727,7 +2729,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * AI planner templates
+         * List AI planner templates
          * @description What an AI plan can be generated FROM, and what each source allows.
          *
          *     A template is the **source** of the content, not the wizard's flow: sharing, publish days, language, tone and images stay cross-cutting options, and every template declares which of them it accepts. Send the chosen one as `template` when creating a plan (`POST /ai_plans`), together with its `source`.
@@ -2757,7 +2759,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Publication limits that do not depend on the network
+         * Get general publication limits
          * @description Limits that apply to a publication whatever network it goes to. Today there is one: how many times a failed publication can be retried by hand with `POST /organizations/{id_organization}/publish/{id_publication}/retry`.
          *
          *     It is published for the same reason as `/social_limits`: a 3 written into a client stays a 3 the day the server raises it to 5, and the button would promise a retry the API refuses.
@@ -2779,8 +2781,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What every network supports
-         * @description The full matrix network → capabilities. It is the **single source of truth** about what a network can do: the catalogue publishes it, the backend checks it before acting, and your integration should filter its account pickers with it rather than keeping a list of its own.
+         * Get network capabilities
+         * @description The full matrix of what each network supports: publishing, messages, comments, products, statistics and the publishing options it asks for. It is the **single source of truth** about what a network can do: the catalogue publishes it, the backend checks it before acting, and your integration should filter its account pickers with it rather than keeping a list of its own.
          *
          *     `comments` is the coarse gate — whether the network has comments at all. Which *actions* it allows on one is a finer question and lives in `GET /social_comment_actions`, because the shape here is `{[capability]: boolean}` and nesting an object inside would break it.
          *
@@ -2813,8 +2815,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What each network lets you do to a comment
-         * @description The fine-grained matrix: reply, hide, delete your own, delete somebody else's — network by network. Read it before painting controls. Networks without comments answer `false` to all four.
+         * Get comment actions per network
+         * @description The fine-grained matrix of what each network lets you do to a comment: reply, hide, delete your own and delete somebody else's. Read it before painting controls. Networks without comments answer `false` to all four.
          *
          *     The differences are real and each has a reason in the network's own API:
          *
@@ -2852,7 +2854,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Per-network publication limits
+         * Get network limits
          * @description Every limit a publication is validated against, indexed by limit and then by network.
          *
          *     Read it before building a composer. A few traps worth knowing:
@@ -2880,7 +2882,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the supported social networks
+         * List social networks
          * @description Every network PlanVortex can connect, as a flat array of identifiers.
          *
          *     This is the list every other enumeration in the API is built from. It grows several times a year, so a client that hardcodes it will reject a value it should have accepted.
@@ -3660,7 +3662,7 @@ export interface components {
             images?: components["schemas"]["AiPlansAiPlanSourceImageInput"][];
             /** @description `from_catalog` with `id_account_catalog` only. The catalogue itself, as the network identifies it: an account can have several catalogues, a store is one. */
             product_catalog_id?: string;
-            /** @description `from_catalog`. Ids of the chosen products, **in the order they should tell the week**. Up to 12 — a unit here is not an id already in the database: it is a live read plus a real download inside this request, with the user waiting. Repeated ids are deduplicated. They are ALL checked against the catalogue before a single picture is downloaded (2112 naming the missing one, or the one that is out of stock), and each picture is copied into an upload of the organization: a catalogue's picture URL expires or changes, and a plan published weeks later would carry a broken file. Those uploads count against the storage quota. */
+            /** @description `from_catalog`. Ids of the chosen products, **in the order they should tell the week**. Up to 12 — a unit here is not an id already in the database: it is a live read plus a real download inside this request, with the user waiting. Repeated ids are deduplicated. They are ALL checked against the catalogue before a single picture is downloaded (2112 naming the missing one, or the one that is out of stock), and each picture is copied into an upload of the organization: a catalogue's picture URL expires or changes, and a plan published weeks later would carry a broken file. The copies stay in the organization's library like any other file. */
             products?: string[];
             /** @description `from_text`. The article pasted by hand. **It wins over `url`** when both come: pasting is what a user does when the download did not work (a paywall, a page that needs JavaScript), so re-downloading to ignore what they wrote would take away their only way out. Truncated to 12.000 characters — the cap is what keeps the estimate honest, since the real charge is per use. Under 200 characters it is not an article, it is the theme, which is `prompt` and another field (2116). */
             text?: string;
@@ -4682,7 +4684,7 @@ export interface components {
         /**
          * @description Error payload returned by every failing request.
          *
-         *     **Classify by `code`, never by the HTTP status.** Every domain error travels with HTTP 400 — an expired token, a disconnected account, an exhausted plan quota and a text that is too long are all 400. Only error 520 (permissions) answers 401, and an unexpected failure answers 500.
+         *     **Classify by `code`, never by the HTTP status.** Almost every domain error travels with HTTP 400: a disconnected account, a feature the plan does not include and a text that is too long are all 400. Three codes answer 401 (`501` invalid token, `522` expired token, `520` missing permission), the rate and volume limits answer 429 (`545`, `557`, `815`, `926`, `978`, `979`, `991`), with a `Retry-After` header when the wait is known, and an unexpected failure answers 500.
          *
          *     The catalogue grows with the product, so treat an unknown `code` as a generic failure instead of rejecting it.
          */
@@ -5390,7 +5392,7 @@ export interface components {
             /**
              * @description Why the publication failed, one entry per problem. **It is an array**, and it is empty on a publication that has not failed.
              *
-             *     For a scheduled X (Twitter) publication that runs out of credits at publish time, `code` is 940 and `data` is `{ used, limit }`; the publication stays in state `withErrors`. No webhook announces it: read the publication to find out.
+             *     For a scheduled X (Twitter) publication that runs out of credits at publish time, `code` is 940 and `data` is `{ used, limit }`; the publication stays in state `withErrors`. Your app's webhook receives `publication_failed` when that happens.
              *
              *     On Instagram, two codes tell you whether a retry makes sense. **998**: Meta rejected the media while processing it (a codec, a duration, a URL it could not download). `data` carries `container_id`, `status_code` and, when Meta gives one, its reason in `status`. Retrying the same file fails the same way: change it first. **999**: Meta had not finished processing the media 10 minutes after it was sent. `data` carries `container_ids` and `minutes`. The file is not the problem, and a retry usually works.
              *
@@ -5510,7 +5512,7 @@ export interface components {
          *
          *     The publication stays in state `publishing`, and the background job asks Instagram again about once a minute until it goes out (`sended`) or fails (`withErrors`). It gives up 10 minutes after the media was sent to Instagram, and then the publication ends in `withErrors` with code 999. The object disappears as soon as the publication is resolved.
          *
-         *     **Wait for it. Do not retry it and do not create it again**: it has not failed, and a second publication would put the same video out twice. There is no webhook for the outcome: read the publication again after `next_check`. While this object is present the publication **cannot be updated** (error 921), for the same reason.
+         *     **Wait for it. Do not retry it and do not create it again**: it has not failed, and a second publication would put the same video out twice. Your app's webhook receives `publication_published` or `publication_failed` when it is resolved; without a webhook, read the publication again after `next_check`. While this object is present the publication **cannot be updated** (error 921), for the same reason.
          */
         PublicationPending: {
             /** @description PlanVortex's own bookkeeping to resume the publication (on Instagram, the ids of Meta's containers). Its content may change without notice. */
@@ -7914,6 +7916,7 @@ export interface operations {
              *     | `521` | Invalid client. The identifier is invalid o doesn't exists |
              *     | `508` | Error sending the invitation |
              *     | `509` | User already invited to the rol |
+             *     | `546` | The person inviting has not verified their email. It is not asked of an app token |
              */
             400: {
                 headers: {
@@ -9970,8 +9973,7 @@ export interface operations {
              *
              *     | Code | Meaning |
              *     | --- | --- |
-             *     | `1305` | The client has no X credits left |
-             *     | `1405` | The organization has no X credits left |
+             *     | `940` | X (Twitter) credits exhausted: the most this call could cost (one credit per post, up to `limit`) does not fit in what is left this month. Nothing was read. Response data: { used, limit, cost }. |
              *     | `1101` | Invalid organization |
              */
             400: {
@@ -11864,7 +11866,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |
@@ -11928,7 +11929,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |
@@ -11996,7 +11996,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |
@@ -12062,7 +12061,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |
@@ -12137,7 +12135,6 @@ export interface operations {
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
              *     | `508` | Error sending invitation |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `609` | Invalid email |
@@ -12206,7 +12203,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |
@@ -12271,11 +12267,9 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |
-             *     | `1109` | Max users per organization reached |
              *     | `1202` | Invalid organization role |
              */
             400: {
@@ -12337,7 +12331,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `501` | Invalid authorization token |
-             *     | `511` | This functionality requires a plan with at least 2 users |
              *     | `518` | User or application deleted |
              *     | `522` | Invalid token: expired |
              *     | `1101` | Invalid organization |

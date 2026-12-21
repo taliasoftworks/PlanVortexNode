@@ -7,10 +7,9 @@
  *    el cliente que devuelve `new PlanVortex({clientId, clientSecret})`— listar, crear, borrar y
  *    leer el secreto devuelven el error 512. Lo único que una app puede hacer con esta sección es
  *    LEER y ACTUALIZAR su propio registro. Está aquí para quien se construye su propio panel.
- *  - **Un cliente sólo puede tener UNA app.** Crear la segunda devuelve el error 536.
- *  - **Hace falta el plan CUSTOM** (error 542). No es "un plan de pago": pro es de pago y no
- *    crea apps. Las apps son lo que ese plan añade, y sin app no hay `client_id` con el que
- *    pedir un token, así que este error es el que se encuentra quien intenta integrar sin él.
+ *  - **Cuántas apps caben depende del plan**: 1 en el gratuito, 2 en Basic, 5 en Pro y 10 en
+ *    Custom. Crear una de más devuelve el error 1308. Crearla exige además el correo de la cuenta
+ *    verificado (error 546).
  *  - **El secreto no está en la ficha.** Vive en Keycloak y se pide aparte.
  *  - **Actualizar REEMPLAZA**: los cinco campos se escriben con lo que traiga el cuerpo, así que
  *    omitir `webhook_url` apaga el webhook (§ {@link AppsResource.update}).
@@ -44,7 +43,8 @@ export class AppsResource extends Resource {
     }
 
     /**
-     * Crea la app del cliente. **Exige token de usuario** (512) y sólo puede haber una (536).
+     * Crea una app del cliente. **Exige token de usuario** (512), correo verificado (546) y sitio en
+     * el plan (1308).
      *
      * `keycloak_client_idenfifier` —con la errata, que es el nombre del campo— es el `client_id` con
      * el que luego se pide el token, y tiene que ser único en todo PlanVortex (534). Los dominios y

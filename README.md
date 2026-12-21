@@ -27,9 +27,9 @@ Requires **Node 20 or newer** (`fetch`, `FormData`, `Blob` and `fs.openAsBlob` a
 and has **zero runtime dependencies**.
 
 **[API reference](https://taliasoftworks.github.io/PlanVortexNode/)** — every method, option and
-type, generated from the source on every push. The endpoints themselves are documented at
-[planvortex.com/documentation](https://planvortex.com/documentation), and the runnable examples are
-in [examples/](https://github.com/taliasoftworks/PlanVortexNode/tree/main/examples).
+type, generated from the source on every push. The guides and every endpoint of the API are at
+[planvortex.com/en/docs](https://planvortex.com/en/docs), with Node samples on each page, and the
+runnable examples are in [examples/](https://github.com/taliasoftworks/PlanVortexNode/tree/main/examples).
 
 ## Status
 
@@ -133,7 +133,7 @@ const { data } = await pv.request<{ comments: Comment[]; total: number }>({
 ```
 
 These types are generated from the same OpenAPI specification the
-[documentation](https://planvortex.com/documentation) is rendered from — published whole at
+[API reference](https://planvortex.com/en/docs/reference) is rendered from — published whole at
 [planvortex.com/openapi.json](https://planvortex.com/openapi.json), if you would rather generate
 your own client — so they cannot describe an endpoint that does not exist. One deliberate
 exception to "generated": every enumeration that grows

@@ -1,6 +1,6 @@
 {
   "name": "planvortex",
-  "version": "0.31.0",
+  "version": "0.31.1",
   "description": "Official Node.js client for the PlanVortex API: connect social accounts, schedule and publish posts, read comments and messages, and verify webhooks.",
   "keywords": [
     "planvortex",
@@ -22,7 +22,7 @@
     "pinterest",
     "api-client"
   ],
-  "homepage": "https://planvortex.com/en/developers",
+  "homepage": "https://planvortex.com/en/docs/sdks",
   "bugs": {
     "url": "https://github.com/taliasoftworks/PlanVortexNode/issues"
   },
