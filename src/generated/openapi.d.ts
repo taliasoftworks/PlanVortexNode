@@ -873,7 +873,7 @@ export interface paths {
          *
          *     One behaviour differs underneath, and it matters if you are reasoning about deletions: **reviews are exempt from the deletion sweep**. Google's review listing cannot be ordered by creation date (only by last update or by rating), so the rule that says "newer than the oldest row on this page and missing from it means it is gone" does not hold, and applying it would empty most of a busy listing's inbox in one pass. The trade is deliberate: a review Google removes may linger, which is rare, rather than good rows disappearing, which is not recoverable.
          *
-         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
+         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps). It works on every plan; on the free plan, X answers error `516`.
          */
         get: operations["getAccountComments"];
         put?: never;
@@ -991,7 +991,7 @@ export interface paths {
          * Re-enable an account
          * @description Brings back an account that was removed without going through the authorization again, as long as its stored token still works.
          *
-         *     It takes a **slot of the plan**, so it fails with error 706 when the organization is already at its account limit. It also turns the network's webhooks back on, on any plan but the free one. On the free plan a `whatsapp` or `google_business` account that is not active cannot be enabled (error 516), because everything those networks do needs a paid plan (chat and templates on WhatsApp, reviews on Google Business). One that is already active can still be reconnected.
+         *     It takes a **slot of the plan**, so it fails with error 706 when the organization is already at its account limit. It also turns the network's webhooks back on, on every plan.
          *
          *     **On `telegram` you normally never call this.** That network's accounts are born active — there is no authorization return in which to choose them, so PlanVortex takes the slot when the bot is added to the channel. The one case left is a channel that arrived while the plan was full: it stays off until a slot frees up, and this is what turns it on.
          *
@@ -1022,6 +1022,8 @@ export interface paths {
          *     **`health` says whether the account can start conversations at all.** A template is only needed outside the 24-hour window, which is exactly what a failed payment method or an unverified business blocks, and neither of them fails when you create or approve a template: the message is simply never delivered. `health` is WhatsApp's own status for the phone number, reduced to `can_send_message` (`AVAILABLE`, `LIMITED`, `BLOCKED`), the `issues` behind it with WhatsApp's code (141006 = payment method, 141010 = business not verified) and `notes`. When it can't be read the field is absent, which means unknown, not healthy.
          *
          *     **WhatsApp only.** No other network implements message templates: asking any of them returns HTTP 500 with `code: 500` (an unhandled server error), not the 1502 you would expect. Check `messages` in `GET /social_capabilities` and that the account is WhatsApp before calling.
+         *
+         *     Templates need a paid plan: on the free plan this answers error `516`.
          */
         get: operations["getMessageTemplates"];
         put?: never;
@@ -1036,6 +1038,8 @@ export interface paths {
          *     If WhatsApp refuses the template when it is created (a language it doesn't have, a name already in use), the answer is **1514** with WhatsApp's own `code`, `subcode` and `message` in `data`.
          *
          *     **WhatsApp only.** No other network implements message templates: asking any of them returns HTTP 500 with `code: 500` (an unhandled server error), not the 1502 you would expect. Check `messages` in `GET /social_capabilities` and that the account is WhatsApp before calling.
+         *
+         *     Templates need a paid plan: on the free plan this answers error `516`.
          */
         post: operations["createMessageTemplate"];
         /**
@@ -1043,6 +1047,8 @@ export interface paths {
          * @description Deletes a WhatsApp message template on the network, so it can no longer be used to open a conversation. **The template is identified by query parameters, not by a path segment**, and WhatsApp needs both the id and the name.
          *
          *     **WhatsApp only.** No other network implements message templates: asking any of them returns HTTP 500 with `code: 500` (an unhandled server error), not the 1502 you would expect. Check `messages` in `GET /social_capabilities` and that the account is WhatsApp before calling.
+         *
+         *     Templates need a paid plan: on the free plan this answers error `516`.
          */
         delete: operations["deleteMessageTemplate"];
         options?: never;
@@ -1101,6 +1107,13 @@ export interface paths {
          *     • `file_message` needs at least one entry in `message_options.files` (an upload of this organization) or in `files_urls`.
          *     • Facebook and Instagram accept **one** file per message.
          *     • `quick_reply_message`, `button_message`, `elements_message` and `interactive_message` are Meta-only shapes and each one requires its own block inside `message_options`.
+         *
+         *     **On the free plan** a message can only answer someone who has written to this account before, and it spends one of the client's replies of the month:
+         *
+         *     • Writing first, or sending a `template_message`, answers error `516` with `data.reason`: `start_conversation` or `template`.
+         *     • Past the monthly limit the answer is error `515`, with `used`, `limit` and `resets_at` in `data`.
+         *
+         *     The paid plans have neither of the two limits.
          */
         post: operations["createMessage"];
         delete?: never;
@@ -1128,7 +1141,7 @@ export interface paths {
          *     • Calling it again is free: once the network has the latest message as read, no request goes to the network until the contact writes again.
          *     • `network_read` says whether the network has the conversation as read when the call ends. It is `false` when the network has no read receipts, when the network refused the request (calling again retries it), or on WhatsApp when the latest message is more than 30 days old, which WhatsApp does not let anyone mark. The read state in PlanVortex is updated either way.
          *
-         *     Requires `messages:read` (`client_organization_messages:read` for apps), the same as reading the conversation, and a paid plan like the rest of messaging. On a network without conversations it answers error 1502.
+         *     Requires `messages:read` (`client_organization_messages:read` for apps), the same as reading the conversation. It works on every plan and does not count as a reply. On a network without conversations it answers error 1502.
          */
         post: operations["markConversationRead"];
         delete?: never;
@@ -1444,7 +1457,7 @@ export interface paths {
          *
          *     **Your own replies are not in here.** Anything with `author.is_own: true` is filtered out: what you wrote is not incoming mail. They are still stored, and they do show up in the thread.
          *
-         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
+         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps). It works on every plan. On the free plan X comments are left out of the list, and asking only for X (by `social_network` or by an X `id_account`) answers error `516`.
          */
         get: operations["getComments"];
         put?: never;
@@ -1470,7 +1483,7 @@ export interface paths {
          *     - `read` is **yours**. It touches no social network, costs nothing and can always be set.
          *     - `hidden` **touches the network**, and not every network allows it — LinkedIn and Google Business have no hide endpoint at all and return error `946`. Check `GET /social_comment_actions` before offering the control. Hiding is moderating what **others** write: your own comments cannot be hidden on any network (error `2603`), only deleted. On TikTok, showing a comment that TikTok's moderation or its author's privacy settings keep hidden does not work, and the answer is error `2809`.
          *
-         *     Setting `read` requires the `comments:read` permission (`client_organization_comments:read` for apps): marking a comment read is part of reading it, as opening a conversation is in the chat. Setting `hidden` also requires `comments:create` (`client_organization_comments:create`), the same as replying, and without it the whole request is refused with `520` and nothing changes, `read` included. Both need a paid plan.
+         *     Setting `read` requires the `comments:read` permission (`client_organization_comments:read` for apps): marking a comment read is part of reading it, as opening a conversation is in the chat. Setting `hidden` also requires `comments:create` (`client_organization_comments:create`), the same as replying, and without it the whole request is refused with `520` and nothing changes, `read` included. Both work on every plan, and neither counts as a reply; on the free plan an X comment answers error `516`.
          */
         put: operations["updateComment"];
         post?: never;
@@ -1484,7 +1497,7 @@ export interface paths {
          *
          *     On `telegram` both are allowed by the network and both depend on a permission the customer controls: the bot has to be an administrator of the discussion group with the right to delete. When it is not, the answer is error 969 — which is the difference between "this network cannot" and "this particular channel cannot".
          *
-         *     Requires the `comments:delete` permission (`client_organization_comments:delete` for apps) and a paid plan.
+         *     Requires the `comments:delete` permission (`client_organization_comments:delete` for apps). It works on every plan and does not count as a reply; on the free plan, X answers error `516`.
          */
         delete: operations["deleteComment"];
         options?: never;
@@ -1517,7 +1530,7 @@ export interface paths {
          *
          *     **Playing it in a browser.** Not every audio or video format plays in every browser: Safari does not play the Ogg/Opus of a Telegram voice note, for instance. Add `playable=1` and an audio or a video comes back converted to a format every browser plays (`audio/mp4` or `video/mp4`). **1517** means it could not be converted; the original is still there without the parameter, and the original is what a download should give.
          *
-         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
+         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps). It works on every plan; on the free plan, X answers error `516`.
          */
         get: operations["getCommentFile"];
         put?: never;
@@ -1545,7 +1558,7 @@ export interface paths {
          *
          *     On Google Business a review has **at most one** reply — yours — so this returns zero or one row and there is no tree to walk.
          *
-         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
+         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps). It works on every plan; on the free plan, X answers error `516`.
          */
         get: operations["getCommentReplies"];
         put?: never;
@@ -1581,7 +1594,7 @@ export interface paths {
          *
          *     **On `telegram` the reply is signed by the PlanVortex bot**, not by the channel. It is written in the channel's linked discussion group, which is where Telegram keeps the comments on a channel post — and a channel with no discussion group has no comments at all, which is error 965. Publishing is not affected: a channel post is signed by the channel.
          *
-         *     Requires the `comments:create` permission (`client_organization_comments:create` for apps) and a paid plan.
+         *     Requires the `comments:create` permission (`client_organization_comments:create` for apps). It works on every plan. On the free plan X answers error `516`, and each reply spends one of the client's replies of the month (comments and private messages together): past the limit the answer is error `515`, with `used`, `limit` and `resets_at` in `data`. The paid plans have no limit.
          */
         post: operations["replyComment"];
         delete?: never;
@@ -1602,8 +1615,6 @@ export interface paths {
          * @description The authorization URL of each network, so the user can connect an account to this organization.
          *
          *     **A network that cannot produce a link simply does not appear.** That is a legitimate answer, not a failure: it is what happens with `discord` in an organization that has not saved its own bot credentials yet (see `PUT /organizations/{id_organization}/social_credentials/{social_network}`).
-         *
-         *     **On the free plan `whatsapp` and `google_business` do not appear either**, unless the organization already has an active account of that network, which has to stay reconnectable. WhatsApp only has chat and templates and Google Business only has reviews, and all of that needs a paid plan, so enabling a new account answers error 516. Asking for it by name gets you an empty list, not an error.
          *
          *     **An app cannot call this.** Connecting a social account is an OAuth flow with a person in front of it, so this endpoint only accepts a user token or a temporal connect token; with app credentials it answers error 519. The way an integration does it is to issue a temporal connect token with `GET /organizations/{id_organization}/temporal_connect_token` and hand it to its end user.
          *
@@ -1693,6 +1704,8 @@ export interface paths {
          * @description Creates a contact by hand, which is how you bring people in from your own system.
          *
          *     **Creating a contact does not let you write to them.** To send the first message the network has to allow it: WhatsApp needs an approved template, and Meta only allows an answer inside 24 hours of the contact writing first. What `social_identifiers` gives you is the link, not the permission.
+         *
+         *     It needs a paid plan: on the free plan this answers error `516`.
          */
         post: operations["createContact"];
         /**
@@ -1722,6 +1735,8 @@ export interface paths {
         /**
          * Update a contact
          * @description Changes a contact's name, picture, network identifiers or your own `extra_data` fields. **It answers `{success: true}`, not the updated contact** — read it back if you need the new state.
+         *
+         *     It needs a paid plan: on the free plan this answers error `516`.
          */
         put: operations["updateContact"];
         post?: never;
@@ -2172,7 +2187,7 @@ export interface paths {
          *
          *     **On `telegram` it is not live**, and that is the one exception to everything above: there is no endpoint in the Bot API that lists the replies to a post, so this returns PlanVortex's own inbox — what the bot has seen since the channel was connected. Nothing is reconciled and nothing is swept as deleted, because there is nothing to compare against.
          *
-         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
+         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps). It works on every plan; on the free plan, X answers error `516`.
          */
         get: operations["getPublicationComments"];
         put?: never;
@@ -2458,7 +2473,7 @@ export interface paths {
          *
          *     **It connects once.** As soon as an `account-connect` succeeds, the token stops being able to connect anything else and answers error 543; the `enable` calls that finish that same connection keep working until it expires. Issue a new one per connection — they are free and immediate.
          *
-         *     **If you pass `social_network`, the token is bound to that network** and will not connect any other (error 544). Leave it out to let the person pick. On the free plan, asking for `whatsapp` or `google_business` answers error 516 unless the organization already has an active account of that network to reconnect: everything those networks do needs a paid plan.
+         *     **If you pass `social_network`, the token is bound to that network** and will not connect any other (error 544). Leave it out to let the person pick.
          *
          *     **Or show the account picker yourself** with `account_selection=integrator`. By default PlanVortex shows the screen where the person picks which accounts to enable, and only then sends them to your `redirect_uri`. In this mode that screen is yours:
          *
@@ -2492,7 +2507,7 @@ export interface paths {
          * Count unread comments
          * @description The number for the inbox badge: unread, non-deleted comments of the organization, leaving out the ones you wrote yourself.
          *
-         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps) and a paid plan.
+         *     Requires the `comments:read` permission (`client_organization_comments:read` for apps). It works on every plan; on the free plan X comments are not counted.
          */
         get: operations["getTotalUnreadComments"];
         put?: never;
@@ -2915,7 +2930,7 @@ export interface webhooks {
          *
          *     The events delivered today are `new_account`, `change_state_account`, `publication_published`, `publication_failed`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`.
          *
-         *     **Messages and comments need a paid plan.** `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes` and `comments` are only sent while the client is on an active paid plan: on the free plan, or after a payment fails, they are not sent at all. Every other event goes out on every plan.
+         *     **Messages and comments go out on every plan**, the free one included. `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes` and `comments` are sent while the client is active, and stop if a paid plan's payment fails or the client is suspended. On the free plan X comments are not read, so none are sent for X.
          *
          *     ### Comments
          *
@@ -3711,7 +3726,7 @@ export interface components {
              *
              *     **The body is an array of changes, not a single object**, and it carries two signature headers computed with this app's secret over the **raw** body: `x-hub-signature` (`sha1=<hex>`) and `x-hub-signature-256` (`sha256=<hex>`). Verify against the bytes you received — parsing the JSON and re-serialising it changes them and the signature will not match.
              *
-             *     The events delivered today are `new_account`, `change_state_account`, `publication_published`, `publication_failed`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`. Messages and comments are only sent on an active paid plan. The payload is documented in the `comments` specification.
+             *     The events delivered today are `new_account`, `change_state_account`, `publication_published`, `publication_failed`, `messages`, `messaging_postbacks`, `messaging_seen`, `messaging_error`, `message_echoes`, `comments`, `integration_error`, `ai_plan_generated` and `ai_plan_failed`. Messages and comments are sent on every plan while the client is active. The payload is documented in the `comments` specification.
              *
              *     Your endpoint has to answer a 2xx within 10 seconds, and redirects are not followed. The dashboard can send a signed test of any event to this URL («Test webhook», with `test: true` in the change) and lists the app's recent deliveries. **Every** app of the client that has a `webhook_url` receives every event, not only the app whose call caused it: with two apps, each event arrives twice. Delivery is best effort: PlanVortex does not retry a webhook that fails.
              */
@@ -3941,6 +3956,8 @@ export interface components {
             name: string;
             /** @description What the client's shared pool is using: the root organizations without a plan of their own and the folders below them, which is the `actual_use` each of them shows. **Only present with `getUse=true`.** Together with `actual_asigned` and the plan it splits the plan in three: used by the shared pool, free in the shared pool, and handed out to organizations with a plan of their own. `apps` is not here: apps belong to the client, not to an organization. */
             pool_use?: components["schemas"]["PlanUseData"];
+            /** @description The replies the client has sent from the inbox this month, all its organizations together, and its monthly limit. **Only present with `getUse=true`.** */
+            replies?: components["schemas"]["MonthlyReplies"];
             /** @description Whether this client has already used its trial. */
             trial_tested?: boolean;
         };
@@ -4623,6 +4640,8 @@ export interface components {
             daily_upload: components["schemas"]["DailyUpload"];
             /** @description The plan in force. An organization with no plan of its own inherits the closest parent that has one. */
             limits: components["schemas"]["PlanData"];
+            /** @description The replies the **client** has sent from the inbox this month (comments and private messages together) and its monthly limit. Like `daily_upload` it is not split between organizations. On the free plan this is what tells you how many replies are left. */
+            replies: components["schemas"]["MonthlyReplies"];
         };
         DashboardPublicationsSummary: {
             /** @description Publications **created** each day, split by state. */
@@ -5076,6 +5095,23 @@ export interface components {
          */
         MessageType: "simple_message" | "file_message" | "comment_message" | "publication_message" | "quick_reply_message" | "button_message" | "elements_message" | "postback_message" | "template_message" | "interactive_message" | "unsupported_message";
         /**
+         * @description How many replies the client has sent from the inbox this calendar month, and how many its plan allows. A reply is an answer to a comment or a review, or a private message. Reading, hiding, deleting and marking as read do not count.
+         *
+         *     On the free plan the limit is 30 a month, comments and private messages together, and past it replying is error `515` until `resets_at`. On the paid plans `limit` is `null` because there is no cap, and `used` still counts.
+         *
+         *     It belongs to the client: all its organizations share it.
+         */
+        MonthlyReplies: {
+            /** @description `null` on the paid plans, which have no cap. */
+            limit: number | null;
+            /**
+             * Format: date-time
+             * @description The first moment of next month in the server's time zone (Europe/Madrid), when `used` goes back to `0`.
+             */
+            resets_at: string;
+            used: number;
+        };
+        /**
          * @description Metrics translated to a **common vocabulary** shared by every network, which is what makes two networks comparable and summable (each network names them differently: `page_post_engagements`, `total_interactions`, `views`…).
          *
          *     **A missing key means the network does not publish that metric** — it is never an implicit zero. A key present with value `0` means it was measured and came out zero. Never default a missing key to 0 when displaying it.
@@ -5125,6 +5161,8 @@ export interface components {
             own_use?: components["schemas"]["PlanUseData"];
             /** @description The organization this one hangs from. Absent on a root organization. */
             parent_organization?: string;
+            /** @description The replies the **client** has sent from the inbox this month, and its monthly limit. Every organization of the client shows the same figures. **Only present with `getUse=true`.** */
+            replies?: components["schemas"]["MonthlyReplies"];
             /** @description The organization's own application credentials, by network. A network that is absent is not configured, and then it does not even appear as connectable. */
             social_credentials?: {
                 discord?: components["schemas"]["SocialCredentials"];
@@ -6112,7 +6150,8 @@ export interface components {
          *
          *     | Code | Meaning |
          *     | --- | --- |
-         *     | `516` | Comments require a paid plan. Every endpoint here returns this on the free plan. |
+         *     | `515` | Free plan: the month's replies are used up, comments and private messages together. Only when replying. Carries `used`, `limit` and `resets_at` (when it starts again) in `data`. |
+         *     | `516` | Free plan: X comments are only on the paid plans. Carries `social_network` in `data`. |
          *     | `700` | The account is not connected — no valid token, or nothing to ask the network about. |
          *     | `936` | The publication was never sent, so it has no thread to read. |
          *     | `940` | The client's monthly X credits are exhausted. Only X. |
@@ -9013,7 +9052,6 @@ export interface operations {
              *     | --- | --- |
              *     | `700` | The account has no usable token: it has to be connected again |
              *     | `706` | The organization has no account slots left in its plan |
-             *     | `516` | The plan is free and this network needs a paid plan (today, `whatsapp` and `google_business`) |
              *     | `519` | This endpoint does not accept app credentials |
              *     | `544` | This temporal connect token was issued for a different social network |
              */
@@ -10402,7 +10440,6 @@ export interface operations {
              *     | `553` | Some account is not part of this session. `data.accounts` lists them |
              *     | `706` | The new accounts do not fit in the plan. `data` carries `limit`, `used` and `requested`, and none was enabled |
              *     | `1101` | Invalid organization |
-             *     | `516` | The plan is free and one of the accounts belongs to a network that needs a paid plan (today, `whatsapp` and `google_business`) |
              */
             400: {
                 headers: {
@@ -12512,7 +12549,6 @@ export interface operations {
              *     | Code | Meaning |
              *     | --- | --- |
              *     | `514` | This endpoint needs app credentials: neither a user token nor a temporal connect token can issue one |
-             *     | `516` | The plan is free, `social_network` needs a paid plan (today, `whatsapp` and `google_business`) and the organization has no active account of it to reconnect |
              *     | `532` | `redirect_uri` is not one of the app's registered `redirect_urls` |
              *     | `549` | `account_selection` is not `planvortex` or `integrator`, or it is `integrator` without `redirect_uri` or `social_network`. `data` says which |
              *     | `550` | `account_selection=integrator` on a network with no return to the browser (`telegram`) |

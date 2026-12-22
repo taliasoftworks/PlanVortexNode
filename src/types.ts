@@ -576,6 +576,15 @@ export type UploadsSummary = Schemas["UploadsUploadsSummary"];
 export type DailyUpload = Schemas["DailyUpload"];
 
 /**
+ * Las respuestas que un cliente ha dado este mes desde la bandeja (a comentarios, reseñas y mensajes
+ * privados, todo junto) y su tope. En el plan gratuito `limit` es el cupo del mes y pasado él contestar
+ * es un `515` hasta `resets_at`; en los de pago `limit` es `null`, sin tope, y `used` cuenta igual.
+ * Leer, ocultar, borrar y marcar como leído no gastan. Es del CLIENTE: lo comparten todas sus
+ * organizaciones. Ausente con un servidor anterior a diciembre de 2026.
+ */
+export type MonthlyReplies = Schemas["MonthlyReplies"];
+
+/**
  * Lo que hizo un borrado en lote, o lo que haria si fue con `dry_run`.
  *
  * **Mira `skipped` y `remaining` aunque haya ido bien**: lo que usa una publicacion pendiente no se

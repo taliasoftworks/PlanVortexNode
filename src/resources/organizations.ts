@@ -15,6 +15,7 @@ import type {
     AiContext,
     ConnectToken,
     DailyUpload,
+    MonthlyReplies,
     Organization,
     Paginated,
     PlanData,
@@ -175,8 +176,10 @@ export class OrganizationsResource extends Resource {
      * `children_asigned` es lo que ya tienen en propiedad las organizaciones que cuelgan de ésta: su
      * plan no puede valer menos (1400, 1404, 1407 o 1408). Ausente con un servidor anterior a él.
      *
-     * `daily_upload` es lo subido hoy y su tope, y es del CLIENTE: lo comparten todas sus
-     * organizaciones, así que da la misma cifra en cualquiera de ellas.
+     * `daily_upload` es lo subido hoy y su tope, y `replies` lo contestado este mes desde la bandeja
+     * y su tope (`limit: null` en los planes de pago). Los dos son del CLIENTE: los comparten todas sus
+     * organizaciones, así que dan la misma cifra en cualquiera de ellas. `replies` falta con un
+     * servidor anterior a diciembre de 2026.
      */
     async use(
         idOrganization: string,
@@ -187,6 +190,7 @@ export class OrganizationsResource extends Resource {
         own_use: PlanUseData | undefined;
         children_asigned: PlanData | undefined;
         daily_upload: DailyUpload | undefined;
+        replies: MonthlyReplies | undefined;
     }> {
         const organization = await this.get(idOrganization, { ...options, getUse: true });
         return {
@@ -195,6 +199,7 @@ export class OrganizationsResource extends Resource {
             own_use: organization.own_use,
             children_asigned: organization.children_asigned,
             daily_upload: organization.daily_upload,
+            replies: organization.replies,
         };
     }
 

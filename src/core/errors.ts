@@ -177,7 +177,7 @@ export class OrganizationError extends PlanVortexError {}
  * cambiando de plan. Por eso los dos rangos comparten clase.
  */
 export class PlanLimitError extends PlanVortexError {}
-/** 1500-1517 — conversaciones, mensajes, plantillas y sus archivos. Exige plan de pago. */
+/** 1500-1517 — conversaciones, mensajes, plantillas y sus archivos. */
 export class MessagingError extends PlanVortexError {}
 /** 1600-1601 — contactos. */
 export class ContactError extends PlanVortexError {}

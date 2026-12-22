@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-22
+
+The comment and message inboxes work on the free plan, with a monthly number of replies.
+
+### Added
+
+- `MonthlyReplies`, and `replies` next to `daily_upload` in the client and organization use (`getUse: true`,
+  `pv.organizations.use()`) and in the dashboard's `PlanUse`: the replies sent from the inbox this month, comments
+  and private messages together, and the limit. `limit` is `null` on the paid plans, which have none. Absent with a
+  server from before December 2026.
+
+### Changed
+
+- Comments, messages and contacts no longer answer 516 on the free plan. There, X stays out of the inbox (516 with
+  `data.social_network`), a reply past the month's limit answers 515 with `used`, `limit` and `resets_at` in `data`,
+  and a message can only answer someone who wrote to that account first (516 with `data.reason`:
+  `start_conversation` or `template`). Templates, and creating or updating a contact, still need a paid plan.
+- WhatsApp and Google Business connect on the free plan.
+- The comments on `comments`, `messages`, `contacts` and `MessagingError`, and the README, say so.
+
 ## [0.31.1] - 2026-12-21
 
 ### Changed

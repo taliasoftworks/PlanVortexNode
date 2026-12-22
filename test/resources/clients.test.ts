@@ -154,6 +154,23 @@ describe("organizations", () => {
         expect(calls).toHaveLength(2);
     });
 
+    /** El cupo de respuestas del gratuito también es del cliente; en los de pago `limit` es null. */
+    it("use() trae las respuestas del mes, con limit null sin tope, y las deja ausentes con un servidor viejo", async () => {
+        const free = { used: 12, limit: 30, resets_at: "2026-12-31T23:00:00.000Z" };
+        const paid = { used: 340, limit: null, resets_at: "2026-12-31T23:00:00.000Z" };
+        const calls = api.mockSequence("get", `/organizations/${ORG_ID}`, [
+            { organization: { ...organization, actual_use: planUseData, replies: free } },
+            { organization: { ...organization, actual_use: planUseData, replies: paid } },
+            { organization: { ...organization, actual_use: planUseData } },
+        ]);
+        const pv = api.client();
+
+        expect((await pv.organizations.use(ORG_ID)).replies).toEqual(free);
+        expect((await pv.organizations.use(ORG_ID)).replies?.limit).toBeNull();
+        expect((await pv.organizations.use(ORG_ID)).replies).toBeUndefined();
+        expect(calls).toHaveLength(3);
+    });
+
     it("con un servidor anterior a own_use, use() lo deja ausente en vez de inventarlo", async () => {
         api.mock("get", `/organizations/${ORG_ID}`, {
             organization: { ...organization, actual_use: planUseData, actual_asigned: planData },

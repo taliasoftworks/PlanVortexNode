@@ -6,7 +6,11 @@
  *  - **No todas las redes tienen chat.** LinkedIn, X, TikTok, Bluesky, Discord y Telegram no, y
  *    Google Business tampoco: en esas la API devuelve el error 1502. Quien manda es `messages` en
  *    `pv.catalog.socialCapabilities()`.
- *  - **Exige plan de pago** (error 516), y el chat además exige que el plan lo incluya (515).
+ *  - **Funciona en todos los planes, el gratuito incluido.** En el gratuito, `send()` sólo contesta a
+ *    quien ya escribió a esa cuenta (empezar una conversación o mandar una plantilla da el 516 con
+ *    `data.reason`: `start_conversation` o `template`) y gasta una respuesta del cupo del mes, que
+ *    comparte con los comentarios (pasado él, el 515 con `used`, `limit` y `resets_at` en `data`).
+ *    Gestionar plantillas exige plan de pago.
  *  - **La primera lectura de una cuenta es lenta.** Si en la base de datos no hay nada, el servidor
  *    baja las conversaciones de la red antes de contestar. La segunda ya sale de Mongo.
  *  - **Leer un hilo lo marca como leído EN PLANVORTEX**, y sólo en la primera página

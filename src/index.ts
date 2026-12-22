@@ -271,6 +271,7 @@ export type {
     MessageOptions,
     MessageTemplate,
     MessageType,
+    MonthlyReplies,
     OpenApiComponents,
     OpenApiOperations,
     OpenApiPaths,

@@ -242,7 +242,10 @@ because the server is what charges them.
 
 Comments and messages are two different sections, not one: a comment hangs off a **publication** and
 its author is somebody you may never be able to write to; a message hangs off a **contact**. They
-have their own permissions, and both need a paid plan.
+have their own permissions, and both work on every plan. On the free one, X stays out and replies have a
+monthly limit, comments and messages together: `replies` in `pv.organizations.use(orgId)` says how many
+are left, and past it a reply answers **515** with `used`, `limit` and `resets_at` in `data`. A message
+there can only answer someone who wrote to that account first, and templates need a paid plan.
 
 ```ts
 // The inbox: reads from PlanVortex's database. Free, fast, and a snapshot.
@@ -510,9 +513,10 @@ code from the server, `error.code` is **0** and `error.family` says which kind i
 `PlanVortexAuthenticationError`), `config` (this package complaining about how it was constructed),
 `http` (a status with no PlanVortex body, typically a proxy) or `webhook`.
 
-Two codes deserve their own mention: **516** is "this needs a paid plan", which is what the comment
-and message inboxes answer on a free one, and **519** is "an app cannot do this", which is the whole
-account-connection flow.
+Three codes deserve their own mention: **516** is "this needs a paid plan" (on the free plan, the X
+inbox, message templates and writing to someone first; `data.social_network` or `data.reason` says
+which), **515** is the free plan's monthly replies running out, and **519** is "an app cannot do
+this", which is the whole account-connection flow.
 
 What the core does on your behalf: exchanges your credentials at `POST /oauth/token` and caches the
 token, refreshes it a minute before it expires, collapses concurrent calls into a **single** token

@@ -22,8 +22,9 @@ import type { AiSettings, Client, ClientWithOrganizations, Organization, Paginat
 export interface ClientListOptions extends PageOptions {
     /**
      * Trae también el consumo (`actual_use`, `pool_use` y `actual_asigned` en un cliente;
-     * `actual_use`, `own_use`, `actual_asigned` y `children_asigned` en una organización) y lo subido hoy
-     * (`daily_upload`, en los dos). Cuesta una agregación: no lo pidas por costumbre.
+     * `actual_use`, `own_use`, `actual_asigned` y `children_asigned` en una organización), lo subido hoy
+     * (`daily_upload`) y lo contestado este mes desde la bandeja (`replies`), en los dos. Cuesta una
+     * agregación: no lo pidas por costumbre.
      */
     getUse?: boolean | undefined;
 }

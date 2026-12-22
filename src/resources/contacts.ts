@@ -17,7 +17,8 @@
  *  - **En WhatsApp un contacto puede no tener teléfono.** Quien usa nombre de usuario puede no
  *    darnos su número: su `external_identifier` es entonces su BSUID (`ES.1349...`, el mismo valor
  *    que `user_id`), que no se enseña como si fuera un teléfono. Ver el tipo `SocialIdentifier`.
- *  - **Exige plan de pago** (error 516).
+ *  - **Leer y borrar funcionan en todos los planes; crear y actualizar exigen uno de pago** (error
+ *    516 en el gratuito, donde los contactos son quienes han escrito a tus cuentas).
  */
 import { Resource, requireId } from "./base.js";
 import type { Query, RequestOptions, SuccessResponse } from "./base.js";

@@ -31,7 +31,12 @@
  *    pasado: un bot sólo se entera de lo que pasa mientras está dentro, así que nada anterior a la
  *    conexión existe aquí y nunca existirá. Dilo en tu interfaz — una bandeja que abre vacía en un
  *    canal con movimiento se lee como un fallo tuyo.
- *  - **Todo esto exige plan de pago.** Con un plan gratuito la API devuelve el error 516.
+ *  - **Funciona en todos los planes, el gratuito incluido**, con tres diferencias en el gratuito: X
+ *    no está (sus comentarios no salen en las listas y una cuenta, comentario o publicación de X da
+ *    el 516 con `data.social_network`), cada respuesta gasta una del cupo del mes, que comparte con
+ *    los mensajes (pasado él, `reply()` da el 515 con `used`, `limit` y `resets_at` en `data`), y los
+ *    comentarios se recogen de las publicaciones de los últimos 7 días. Lo que queda del cupo está en
+ *    `replies` de `pv.organizations.use()`.
  *  - **Borrar borra en la red**, no sólo en la bandeja. La fila se conserva marcada para que la
  *    siguiente lectura no la vuelva a dar de alta.
  */
