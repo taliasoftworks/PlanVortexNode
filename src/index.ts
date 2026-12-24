@@ -32,7 +32,7 @@ export { DEFAULT_PAGE_SIZE, MAX_PAGES } from "./core/pagination.js";
 export type { PageOptions } from "./core/pagination.js";
 
 export { guessContentType } from "./core/files.js";
-export type { FileInput, FileSource } from "./core/files.js";
+export type { AttachmentInput, FileInput, FileSource } from "./core/files.js";
 
 export type { DownloadedFile, RequestOptions, RequestSender } from "./resources/base.js";
 export type {
@@ -65,9 +65,15 @@ export type {
 export type {
     ConversationGroupBy,
     ConversationTotalsOptions,
+    MessageFileInput,
     MessageTemplateResult,
 } from "./resources/messages.js";
-export type { CommentListOptions, CommentThreadOptions, CommentUpdate } from "./resources/comments.js";
+export type {
+    CommentListOptions,
+    CommentReplyFileInput,
+    CommentThreadOptions,
+    CommentUpdate,
+} from "./resources/comments.js";
 export type { ClientListOptions, OrganizationInput, OrganizationListOptions } from "./resources/clients.js";
 export type {
     ChildOrganizationListOptions,
@@ -216,6 +222,9 @@ export type {
     AiPlanState,
     AspectRatios,
     AspectRatiosByNetwork,
+    AttachmentKind,
+    Attachments,
+    AttachmentType,
     BulkDeleteResult,
     Client,
     ClientApp,
@@ -308,6 +317,8 @@ export type {
     PublicationsSummary,
     PublicationsSummaryResult,
     PublicationType,
+    ReplyAttachments,
+    SentMessages,
     SocialAuthorizationMethod,
     SocialCapabilities,
     SocialCredentials,

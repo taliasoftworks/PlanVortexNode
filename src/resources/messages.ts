@@ -19,6 +19,9 @@
  *    hasta que alguien llama a {@link MessagesResource.markConversationRead} o le contesta.
  *  - **La dirección de un mensaje no es un campo**: se deduce de cuál de los dos contactos trae.
  *    Para eso están `messageDirection`, `messageContact` y `messageContactId`.
+ *  - **Un archivo, solo en Messenger, Instagram y WhatsApp**, y uno por mensaje:
+ *    {@link MessagesResource.sendFile}. Lo que admite cada una está en `messages` de
+ *    `pv.catalog.socialReplyAttachments()`; Bluesky no admite ninguno (1518).
  *  - **WhatsApp tiene una ventana de 24 horas.** Pasada la última respuesta del contacto sólo se
  *    admite una plantilla; un `simple_message` fuera de esa ventana lo rechaza el servidor.
  *  - **Las plantillas son de WhatsApp y de nadie más.** En el resto de redes el SDK ni siquiera
@@ -27,8 +30,10 @@
  */
 import { Resource, fileIndex, requireId } from "./base.js";
 import type { DownloadedFile, RequestOptions, SuccessResponse } from "./base.js";
+import { assertOneAttachment, buildFileForm } from "../core/files.js";
+import type { AttachmentInput } from "../core/files.js";
 import type { PageOptions } from "../core/pagination.js";
-import { iteratePages } from "../core/pagination.js";
+import { iteratePages, unwrapOne } from "../core/pagination.js";
 import type {
     Conversation,
     ConversationRead,
@@ -37,6 +42,7 @@ import type {
     MessageInput,
     MessageTemplate,
     Paginated,
+    SentMessages,
 } from "../types.js";
 
 /** Cómo se agrupa la serie de {@link MessagesResource.conversationTotals}. */
@@ -53,6 +59,15 @@ export interface ConversationTotalsOptions {
      */
     group_by?: ConversationGroupBy | undefined;
 }
+
+/**
+ * Un mensaje con un archivo: el archivo ({@link AttachmentInput}) y, si quieres, un texto. En
+ * WhatsApp el texto es el pie (hasta `caption_characters`); en Messenger e Instagram sale antes,
+ * como mensaje propio.
+ */
+export type MessageFileInput = AttachmentInput & {
+    text?: string | undefined;
+};
 
 /** Lo que devuelve crear una plantilla: lo que contestó la red, tal cual. */
 export interface MessageTemplateResult {
@@ -185,8 +200,10 @@ export class MessagesResource extends Resource {
      * `metaQuickReplies`). El texto se valida contra `characters` de `pv.catalog.socialLimits()`,
      * que es el límite del CHAT y no el de una publicación.
      *
-     * En Facebook e Instagram sólo se admite **un** adjunto por mensaje (error 1509), y en WhatsApp
-     * fuera de la ventana de 24 horas sólo se admite una plantilla.
+     * Un `file_message` lleva **un** archivo de la biblioteca en `message_options.files` (dos son un
+     * 1509); para eso, y para mandar uno sin guardarlo, está {@link sendFile}, que además devuelve
+     * los dos mensajes de Messenger e Instagram. En WhatsApp, fuera de la ventana de 24 horas, sólo
+     * se admite una plantilla.
      *
      * **Contestar marca leído en la red lo que escribió el contacto**, justo antes de enviar, como
      * {@link markConversationRead}: ve los ticks azules y luego la respuesta. Si eso falla, el
@@ -235,6 +252,63 @@ export class MessagesResource extends Resource {
             body,
             options,
         );
+    }
+
+    /**
+     * Manda un archivo a un contacto, con un texto si quieres: una foto, un vídeo o un PDF.
+     *
+     * El archivo sale de la biblioteca (`id_upload`) o se sube en la misma llamada (`file`: una ruta,
+     * un `Buffer` o un `Blob`), y entonces **no se guarda**: va a la red y desaparece, aunque cuenta
+     * para el tope de subida del día (815, que se devuelve si el archivo no llegó). Un PDF solo se
+     * puede mandar así, porque la biblioteca no los guarda, y una foto HEIC de un iPhone sale como
+     * JPEG.
+     *
+     * Hoy admiten archivos Messenger, Instagram y WhatsApp; lo que cada una acepta, por tipo y por
+     * peso, está en `messages` de `pv.catalog.socialReplyAttachments()`, y el servidor lo comprueba
+     * antes de llamar a la red: lo que no cabe es un 1518 con `data.reason` (`type`, `size` o
+     * `files_not_supported`, que es lo que contesta Bluesky). Un `id_upload` de otra organización
+     * es un 806.
+     *
+     * **El texto depende de la red.** En WhatsApp es el pie, hasta `caption_characters`. Messenger
+     * e Instagram no juntan texto y archivo: el texto sale antes como mensaje propio, y por eso
+     * vuelve `messages` con los dos (ver {@link SentMessages}). Cuenta como una respuesta del cupo,
+     * no dos. Lo que se mandó queda en `message_options.files_urls` y se descarga de la red con
+     * {@link downloadFile}, como uno que llegó.
+     *
+     * ```ts
+     * // de la biblioteca
+     * await pv.messages.sendFile(orgId, accountId, contactId, { id_upload: uploadId, text: "La carta de hoy" });
+     * // del disco, sin guardarlo
+     * const { message, messages } = await pv.messages.sendFile(orgId, accountId, contactId, {
+     *     file: "./presupuesto.pdf",
+     *     text: "Aquí tienes el presupuesto",
+     * });
+     * ```
+     *
+     * Un servidor anterior a diciembre de 2026 no acepta el archivo subido en la llamada; con uno
+     * de la biblioteca, `messages` llega con solo `message`.
+     */
+    async sendFile(
+        idOrganization: string,
+        idAccount: string,
+        idContact: string,
+        input: MessageFileInput,
+        options: RequestOptions = {},
+    ): Promise<SentMessages> {
+        assertOneAttachment(input);
+        const path = this.threadPath(idOrganization, idAccount, idContact);
+        const body =
+            input.id_upload !== undefined
+                ? {
+                      message_type: "file_message",
+                      ...(input.text === undefined ? {} : { text: input.text }),
+                      message_options: { files: [requireId(input.id_upload, "id_upload")] },
+                  }
+                : await buildFileForm(input, { message_type: "file_message", text: input.text });
+
+        const response = await this.httpPost<{ messages?: Message[] }>(path, body, options);
+        const message = unwrapOne<Message>(response, "message");
+        return { message, messages: Array.isArray(response.messages) ? response.messages : [message] };
     }
 
     /**

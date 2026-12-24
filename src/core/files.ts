@@ -43,9 +43,44 @@ export interface FileInput {
 }
 
 /**
- * Extensión -> MIME, sólo de lo que el servidor acepta en la puerta
- * (`ALLOWED_FILES_FORMATS`). `heic`/`heif` entran y se convierten a JPEG durante la ingesta, así
- * que se mandan tal cual: es el servidor quien los convierte, no la librería.
+ * El archivo que va en un mensaje privado o en la respuesta a un comentario, de una de dos formas:
+ *
+ *  - **de la biblioteca**, por su `id_upload`. Tiene que ser de la misma organización (si no, un
+ *    806) y la biblioteca solo guarda imágenes y vídeos;
+ *  - **subido en la misma llamada** (`file`, como en {@link FileInput}). No se guarda en ningún
+ *    sitio: va a la red y desaparece, aunque cuenta para el tope de subida del día (815). Es la única
+ *    forma de mandar un PDF.
+ *
+ * Una u otra, nunca las dos: un envío lleva un archivo.
+ */
+export type AttachmentInput =
+    | { id_upload: string; file?: undefined; filename?: undefined; contentType?: undefined }
+    | (FileInput & { id_upload?: undefined });
+
+/**
+ * Comprueba que un {@link AttachmentInput} trae un archivo y solo uno. Los tipos ya lo impiden; esto
+ * es para quien llama desde JavaScript, donde mandar los dos se resolvería en silencio por uno.
+ */
+export function assertOneAttachment(input: { id_upload?: unknown; file?: unknown }): void {
+    const hasUpload = input.id_upload !== undefined;
+    const hasFile = input.file !== undefined;
+    if (hasUpload && hasFile) {
+        throw new PlanVortexConfigError("Un envío lleva un archivo: pasa id_upload o file, no los dos.");
+    }
+    if (!hasUpload && !hasFile) {
+        throw new PlanVortexConfigError(
+            "Falta el archivo: pasa id_upload (de la biblioteca) o file (una ruta, un Buffer o un Blob).",
+        );
+    }
+}
+
+/**
+ * Extensión -> MIME, sólo de lo que el servidor acepta en alguna de sus dos puertas: la biblioteca
+ * (`ALLOWED_FILES_FORMATS`) y un archivo que se manda por un chat o en una respuesta sin guardarse
+ * (lo que declara `GET /social_reply_attachments`, que suma el PDF y el 3GPP de WhatsApp). Cuál
+ * entra dónde lo decide el servidor: un PDF subido a la biblioteca es un 805. `heic`/`heif` entran
+ * y se convierten a JPEG, así que se mandan tal cual: es el servidor quien los convierte, no la
+ * librería.
  */
 const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
     jpg: "image/jpeg",
@@ -55,6 +90,8 @@ const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
     heic: "image/heic",
     heif: "image/heif",
     mp4: "video/mp4",
+    "3gp": "video/3gpp",
+    pdf: "application/pdf",
 };
 
 /** El MIME que le corresponde a un nombre de fichero, o `undefined` si la extensión no se conoce. */
@@ -129,9 +166,27 @@ export async function toFilePart(input: FileInput): Promise<{ blob: Blob; filena
  * `uploadMulter.single("file")` y cualquier otro nombre llega como "no se subió ningún fichero".
  */
 export async function buildUploadForm(input: FileInput): Promise<FormData> {
+    return buildFileForm(input);
+}
+
+/**
+ * Un `FormData` con el archivo en `file` y, detrás, los campos de texto que tengan valor. Es la
+ * forma de las tres rutas que aceptan un archivo: subir a la biblioteca, mandar un mensaje y
+ * responder un comentario. El servidor lee los campos al terminar, así que el orden no importa;
+ * un `undefined` no se manda, para no confundir «sin texto» con un texto vacío.
+ */
+export async function buildFileForm(
+    input: FileInput,
+    fields: Readonly<Record<string, string | undefined>> = {},
+): Promise<FormData> {
     const { blob, filename } = await toFilePart(input);
     const form = new FormData();
     form.append("file", blob, filename);
+    for (const [name, value] of Object.entries(fields)) {
+        if (value !== undefined) {
+            form.append(name, value);
+        }
+    }
     return form;
 }
 

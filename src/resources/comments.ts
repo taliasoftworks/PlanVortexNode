@@ -43,6 +43,8 @@
 import { Resource, fileIndex, requireId } from "./base.js";
 import type { DownloadedFile, Query, RequestOptions, RequestSender, SuccessResponse } from "./base.js";
 import type { CatalogResource } from "./catalog.js";
+import { assertOneAttachment, buildFileForm } from "../core/files.js";
+import type { AttachmentInput } from "../core/files.js";
 import type { PageOptions } from "../core/pagination.js";
 import { iteratePages } from "../core/pagination.js";
 import type {
@@ -86,6 +88,14 @@ export interface CommentThreadOptions {
     /** El `next_cursor` de la página anterior. Sin él se lee la primera. */
     offset?: string | number | undefined;
 }
+
+/**
+ * Una respuesta con un archivo: el archivo ({@link AttachmentInput}) y el texto, que con archivo es
+ * su pie y puede faltar en todas las redes salvo LinkedIn (`text_required`).
+ */
+export type CommentReplyFileInput = AttachmentInput & {
+    text?: string | undefined;
+};
 
 /** Lo que se cambia de un comentario. Los dos campos se pueden mandar en la misma llamada. */
 export interface CommentUpdate {
@@ -263,7 +273,8 @@ export class CommentsResource extends Resource {
      * No es un mensaje privado: para escribirle al comentarista por el chat está
      * `pv.messages.send()`, y no todas las redes lo permiten. El texto no puede ir vacío y tiene
      * su propio límite, `comment_characters`, que **no es el de una publicación** (Facebook admite
-     * 60.000 en un post y 8.000 en un comentario); pasarse devuelve el error 948.
+     * 60.000 en un post y 8.000 en un comentario); pasarse devuelve el error 948. Para responder con
+     * una imagen o un vídeo, {@link replyWithFile}.
      *
      * Deja el comentario marcado como leído y respondido.
      */
@@ -278,6 +289,48 @@ export class CommentsResource extends Resource {
             { text },
             options,
         );
+    }
+
+    /**
+     * Responde EN PÚBLICO con una imagen o un vídeo, y un texto si quieres.
+     *
+     * El archivo sale de la biblioteca (`id_upload`) o se sube en la misma llamada (`file`: una
+     * ruta, un `Buffer` o un `Blob`), y entonces **no se guarda**: va a la red y desaparece, aunque
+     * cuenta para el tope de subida del día (815, que se devuelve si el archivo no llegó).
+     *
+     * Hoy admiten archivo Facebook, Threads, LinkedIn, Bluesky, Discord, Telegram y X; lo que cada
+     * una acepta, por tipo y por peso, está en `comments` de `pv.catalog.socialReplyAttachments()`,
+     * y el servidor lo comprueba antes de mandar nada o gastar cupo o créditos: lo que no cabe es un
+     * 1518 con `data.reason` (`type`, `size`, o `files_not_supported` en Instagram, YouTube, TikTok y
+     * Google Business, que responden solo con texto). Un `id_upload` de otra organización es un 806.
+     *
+     * **Con archivo, el texto es su pie**: se cuenta contra `caption_characters` (948 con
+     * `data.field: "caption"` si se pasa) y puede faltar donde `text_required` es `false`, que es en
+     * todas menos LinkedIn. En X cuesta lo mismo que una respuesta de texto: X no cobra la subida.
+     * Lo que se mandó queda en `files_urls` de la respuesta y se descarga con {@link downloadFile};
+     * en X el enlace llega con la siguiente lectura del hilo.
+     *
+     * ```ts
+     * await pv.comments.replyWithFile(orgId, commentId, { file: "./azul.jpg", text: "Aquí la tienes en azul" });
+     * await pv.comments.replyWithFile(orgId, commentId, { id_upload: uploadId });
+     * ```
+     */
+    async replyWithFile(
+        idOrganization: string,
+        idComment: string,
+        input: CommentReplyFileInput,
+        options: RequestOptions = {},
+    ): Promise<CommentReplyResult> {
+        assertOneAttachment(input);
+        const body =
+            input.id_upload !== undefined
+                ? {
+                      ...(input.text === undefined ? {} : { text: input.text }),
+                      files: [requireId(input.id_upload, "id_upload")],
+                  }
+                : await buildFileForm(input, { text: input.text });
+
+        return this.httpPost<CommentReplyResult>(`${this.path(idOrganization, idComment)}/reply`, body, options);
     }
 
     /**

@@ -13,11 +13,16 @@
  *    `MessageInput` y `comment_message` no se puede mandar por aquí.
  *  - **Las plantillas se borran con dos parámetros de query**, id y nombre, no con uno.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { messageContact, messageContactId, messageDirection } from "../../src/index.js";
+import { PlanVortexConfigError, messageContact, messageContactId, messageDirection } from "../../src/index.js";
+import type { MessageFileInput } from "../../src/index.js";
 import { ContractHarness } from "../helpers/contract.js";
-import { ACCOUNT_ID, CONTACT_ID, ORG_ID, contact, message } from "../helpers/fixtures.js";
+import { ACCOUNT_ID, CONTACT_ID, ORG_ID, UPLOAD_ID, contact, message } from "../helpers/fixtures.js";
 
 const api = new ContractHarness();
 beforeAll(() => api.listen());
@@ -25,6 +30,12 @@ afterEach(() => api.reset());
 afterAll(() => api.close());
 
 const THREAD = `/organizations/${ORG_ID}/accounts/${ACCOUNT_ID}/messages/${CONTACT_ID}`;
+
+/** Un PDF de verdad en disco: es lo que solo se puede mandar subiéndolo en la llamada. */
+const directory = mkdtempSync(join(tmpdir(), "planvortex-messages-"));
+const pdfPath = join(directory, "presupuesto.pdf");
+writeFileSync(pdfPath, Buffer.from("%PDF-1.4\n%%EOF\n"));
+afterAll(() => rmSync(directory, { recursive: true, force: true }));
 const TEMPLATES = `/organizations/${ORG_ID}/accounts/${ACCOUNT_ID}/message_templates`;
 
 describe("messages.conversations", () => {
@@ -188,6 +199,104 @@ describe("messages.unreadCount", () => {
         const pv = api.client();
 
         expect(await pv.messages.unreadCount(ORG_ID)).toBe(12);
+    });
+});
+
+/**
+ * Un archivo en un mensaje (fase 44 del servidor). Lo que se pin:
+ *
+ *  - De la biblioteca va en JSON, con el id dentro de `message_options.files` y `file_message`.
+ *  - Del disco va en multipart, con el archivo en `file` y el texto y el tipo como campos; el PDF
+ *    se reconoce por la extensión, porque es lo único que el servidor no deduce de otro sitio.
+ *  - Vuelven los DOS mensajes de Messenger e Instagram (`messages`), y con un servidor viejo, que
+ *    no los manda, `messages` es el del archivo y no un `undefined`.
+ */
+describe("messages.sendFile", () => {
+    const textMessage = { ...message, _id: "66d04a6a427f4c43b9d97f91", message_type: "simple_message" };
+    const fileMessage = { ...message, _id: "66d04a6a427f4c43b9d97f92", message_type: "file_message" };
+
+    it("uno de la biblioteca va en JSON, dentro de message_options.files", async () => {
+        const calls = api.mock("post", THREAD, { message: fileMessage, messages: [fileMessage] });
+        const pv = api.client();
+
+        const sent = await pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, {
+            id_upload: UPLOAD_ID,
+            text: "La carta de hoy",
+        });
+
+        expect(calls[0]?.body).toEqual({
+            message_type: "file_message",
+            text: "La carta de hoy",
+            message_options: { files: [UPLOAD_ID] },
+        });
+        expect(sent.message._id).toBe(fileMessage._id);
+        expect(sent.messages).toHaveLength(1);
+    });
+
+    it("sin texto no manda un text vacío", async () => {
+        const calls = api.mock("post", THREAD, { message: fileMessage, messages: [fileMessage] });
+        const pv = api.client();
+
+        await pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, { id_upload: UPLOAD_ID });
+
+        expect(calls[0]?.body).toEqual({ message_type: "file_message", message_options: { files: [UPLOAD_ID] } });
+    });
+
+    it("uno del disco va en multipart, con el PDF reconocido por la extensión", async () => {
+        const calls = api.mock("post", THREAD, { message: fileMessage, messages: [textMessage, fileMessage] });
+        const pv = api.client();
+
+        const sent = await pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, {
+            file: pdfPath,
+            text: "Aquí tienes el presupuesto",
+        });
+
+        expect(calls[0]?.headers.get("content-type")).toMatch(/^multipart\/form-data; boundary=/);
+        expect(calls[0]?.form).toEqual([
+            { name: "file", filename: "presupuesto.pdf", type: "application/pdf", size: 15 },
+            { name: "message_type", value: "file_message" },
+            { name: "text", value: "Aquí tienes el presupuesto" },
+        ]);
+        //Messenger e Instagram: el texto salió antes, como mensaje propio
+        expect(sent.messages.map((m) => m._id)).toEqual([textMessage._id, fileMessage._id]);
+        expect(sent.message._id).toBe(fileMessage._id);
+    });
+
+    it("un Buffer sin texto no lleva el campo text", async () => {
+        const calls = api.mock("post", THREAD, { message: fileMessage, messages: [fileMessage] });
+        const pv = api.client();
+
+        await pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, {
+            file: Buffer.from([0xff, 0xd8, 0xff]),
+            filename: "foto.jpg",
+        });
+
+        expect(calls[0]?.form?.map((part) => part.name)).toEqual(["file", "message_type"]);
+        expect(calls[0]?.form?.[0]).toMatchObject({ filename: "foto.jpg", type: "image/jpeg", size: 3 });
+    });
+
+    it("con un servidor que no manda messages, messages es el del archivo", async () => {
+        api.mock("post", THREAD, { message: fileMessage });
+        const pv = api.client();
+
+        const sent = await pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, { id_upload: UPLOAD_ID });
+
+        expect(sent.messages).toEqual([sent.message]);
+    });
+
+    it("un archivo y solo uno: ni los dos, ni ninguno", async () => {
+        const pv = api.client();
+
+        await expect(
+            pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, {
+                id_upload: UPLOAD_ID,
+                file: pdfPath,
+            } as unknown as MessageFileInput),
+        ).rejects.toBeInstanceOf(PlanVortexConfigError);
+        await expect(
+            pv.messages.sendFile(ORG_ID, ACCOUNT_ID, CONTACT_ID, { text: "hola" } as unknown as MessageFileInput),
+        ).rejects.toBeInstanceOf(PlanVortexConfigError);
+        expect(api.calls).toHaveLength(0);
     });
 });
 

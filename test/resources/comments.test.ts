@@ -18,13 +18,15 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { accountId, publicationId } from "../../src/index.js";
+import { PlanVortexConfigError, accountId, publicationId } from "../../src/index.js";
+import type { CommentReplyFileInput } from "../../src/index.js";
 import { ContractHarness } from "../helpers/contract.js";
 import {
     ACCOUNT_ID,
     COMMENT_ID,
     ORG_ID,
     PUBLICATION_ID,
+    UPLOAD_ID,
     comment,
     inboxComment,
 } from "../helpers/fixtures.js";
@@ -229,6 +231,69 @@ describe("comments.reply", () => {
 
         expect(result.reply._id).toBeUndefined();
         expect(result.comment.our_reply_external_id).toBe(result.reply.external_id);
+    });
+});
+
+/**
+ * Responder con un archivo (fase 44 del servidor): de la biblioteca en JSON, con `files` al nivel
+ * del cuerpo (no en `message_options`, que es de los mensajes), y del disco en multipart. Sin texto
+ * no se manda `text`: con archivo puede faltar, y un `""` no es lo mismo que nada.
+ */
+describe("comments.replyWithFile", () => {
+    const result = {
+        comment: { ...comment, replied: true, read: true, our_reply_external_id: "17800000000000009" },
+        reply: { ...comment, _id: "66d04a6a427f4c43b9d97f71", external_id: "17800000000000009" },
+        credits_consumed: 0,
+    };
+    const REPLY = `/organizations/${ORG_ID}/comments/${COMMENT_ID}/reply`;
+
+    it("uno de la biblioteca va en JSON, en files", async () => {
+        const calls = api.mock("post", REPLY, result);
+        const pv = api.client();
+
+        const reply = await pv.comments.replyWithFile(ORG_ID, COMMENT_ID, {
+            id_upload: UPLOAD_ID,
+            text: "Aquí la tienes en azul",
+        });
+
+        expect(calls[0]?.body).toEqual({ text: "Aquí la tienes en azul", files: [UPLOAD_ID] });
+        expect(reply.comment.replied).toBe(true);
+    });
+
+    it("uno del disco va en multipart, y sin texto no lleva el campo", async () => {
+        const calls = api.mock("post", REPLY, result);
+        const pv = api.client();
+
+        await pv.comments.replyWithFile(ORG_ID, COMMENT_ID, {
+            file: new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }),
+            filename: "azul.png",
+        });
+
+        expect(calls[0]?.headers.get("content-type")).toMatch(/^multipart\/form-data; boundary=/);
+        expect(calls[0]?.form).toEqual([{ name: "file", filename: "azul.png", type: "image/png", size: 4 }]);
+    });
+
+    it("el texto viaja como campo del multipart", async () => {
+        const calls = api.mock("post", REPLY, result);
+        const pv = api.client();
+
+        await pv.comments.replyWithFile(ORG_ID, COMMENT_ID, {
+            file: Buffer.from([0xff, 0xd8, 0xff]),
+            filename: "azul.jpg",
+            text: "En azul",
+        });
+
+        expect(calls[0]?.form?.map((part) => part.name)).toEqual(["file", "text"]);
+        expect(calls[0]?.form?.[1]?.value).toBe("En azul");
+    });
+
+    it("sin archivo no sale a la red", async () => {
+        const pv = api.client();
+
+        await expect(
+            pv.comments.replyWithFile(ORG_ID, COMMENT_ID, { text: "hola" } as unknown as CommentReplyFileInput),
+        ).rejects.toBeInstanceOf(PlanVortexConfigError);
+        expect(api.calls).toHaveLength(0);
     });
 });
 

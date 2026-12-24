@@ -23,6 +23,7 @@ import type {
     CommentActions,
     PlannerTemplate,
     PublicationLimits,
+    ReplyAttachments,
     SocialCapabilities,
     SocialLimits,
     SocialNetwork,
@@ -90,6 +91,32 @@ export class CatalogResource extends Resource {
     async socialCommentActions(options?: RequestOptions): Promise<Record<string, CommentActions>> {
         return this.cached("/social_comment_actions", () =>
             this.httpGet<Record<string, CommentActions>>("/social_comment_actions", undefined, options),
+        );
+    }
+
+    /**
+     * Qué archivos admite cada red al contestar: en un mensaje privado (`messages`) y en la
+     * respuesta a un comentario (`comments`), con sus formatos, su peso máximo, cuántos van por
+     * envío y qué pasa con el texto.
+     *
+     * Es lo que juzga el servidor antes de llamar a la red: un formato o un peso que la red no
+     * admite es un 1518 con `data.reason`. Por eso se pide y no se copia. Hoy hay archivos en los
+     * privados de Messenger, Instagram y WhatsApp (también PDF, pero solo subido en la misma
+     * llamada, porque la biblioteca no guarda PDF) y en las respuestas de Facebook, Threads,
+     * LinkedIn, Bluesky, Discord, Telegram y X. Donde no van archivos, `types` llega vacío.
+     *
+     * Va aparte de {@link socialCapabilities} por lo mismo que {@link socialCommentActions}: es un
+     * objeto por red, no un booleano. Un servidor anterior a diciembre de 2026 no tiene la ruta
+     * (404).
+     *
+     * ```ts
+     * const whatsapp = (await pv.catalog.socialReplyAttachments()).whatsapp?.messages;
+     * const accept = whatsapp?.types.flatMap((type) => type.mime_types).join(",");
+     * ```
+     */
+    async socialReplyAttachments(options?: RequestOptions): Promise<Record<string, ReplyAttachments>> {
+        return this.cached("/social_reply_attachments", () =>
+            this.httpGet<Record<string, ReplyAttachments>>("/social_reply_attachments", undefined, options),
         );
     }
 

@@ -294,6 +294,34 @@ await pv.messages.send(orgId, accountId, conversations[0].contact._id, {
 Message templates are **WhatsApp only**. Every other network answers HTTP 500 with `code: 500`
 rather than the 1502 you would expect, so check the account's network first.
 
+### Answering with a file
+
+A private message can carry a photo, a video or a PDF, and a reply to a comment an image or a video,
+on the networks that take them: today Messenger, Instagram and WhatsApp in private, and Facebook,
+Threads, LinkedIn, Bluesky, Discord, Telegram and X in replies. The file comes from the library, by its
+id, or straight from disk, and then **it is not stored**: it goes to the network and is gone, although
+it counts toward the day's upload limit (815). A PDF can only go that way, because the library does not
+keep PDFs.
+
+```ts
+// from disk, not stored
+const { message, messages } = await pv.messages.sendFile(orgId, accountId, contactId, {
+    file: "./quote.pdf",
+    text: "Here is your quote",
+});
+
+// from the library
+await pv.comments.replyWithFile(orgId, commentId, { id_upload: uploadId, text: "Here it is in blue" });
+```
+
+What each network takes, by type and by weight, is in `pv.catalog.socialReplyAttachments()`, under
+`messages` and `comments`, and the server checks the file against it before anything is sent or
+spent: a format or a weight that does not fit answers **1518** with `data.reason`. The text depends on
+the network. On WhatsApp it is the caption; Messenger and Instagram do not join text and file, so the
+text goes first as a message of its own and `messages` lists both, for one reply of the month. In a
+reply to a comment the text is the caption and can be left out everywhere but LinkedIn
+(`text_required`).
+
 ### Files that arrive from the network
 
 A photo, a voice note or a document in a private message, and a photo or a sticker in a comment,
@@ -496,7 +524,7 @@ if you would rather branch on `error.family`.
 | 1100-1111            | Organizations                                                                        | `OrganizationError` |
 | 1200-1207            | Roles                                                                                | `PlanVortexError`   |
 | 1300-1311, 1400-1408 | Plan quota exhausted, at client and organization level                               | `PlanLimitError`    |
-| 1500-1517            | Messaging                                                                            | `MessagingError`    |
+| 1500-1518            | Messaging                                                                            | `MessagingError`    |
 | 1600-1601            | Contacts                                                                             | `ContactError`      |
 | 1900-1906            | Payments                                                                             | `PlanVortexError`   |
 | 2000-2099            | Products                                                                             | `ProductError`      |

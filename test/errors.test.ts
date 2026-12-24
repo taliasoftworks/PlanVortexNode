@@ -134,9 +134,15 @@ describe("la clasificacion de errores", () => {
 
     //Un audio o un video que no se pudo convertir para el navegador (`playable`): sigue siendo del
     //mensaje o del comentario, y el original se baja igual sin el parametro
-    it("1517, el archivo que no se pudo convertir, es MessagingError; 1518 ya no existe", () => {
+    it("1517, el archivo que no se pudo convertir, es MessagingError; 1519 ya no existe", () => {
         expect(apiError(1517)).toBeInstanceOf(MessagingError);
-        expect(errorFamilyForCode(1518)).toBeUndefined();
+        expect(errorFamilyForCode(1519)).toBeUndefined();
+    });
+
+    //Un archivo que la red no admite ahi (fase 44 del servidor): su tipo, su peso, o que esa red no
+    //lleve archivos en ese sitio. En un mensaje o en una respuesta a un comentario, con `data.reason`
+    it("1518, el archivo que la red no admite, es MessagingError", () => {
+        expect(apiError(1518)).toBeInstanceOf(MessagingError);
     });
 
     /**

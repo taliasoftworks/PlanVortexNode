@@ -56,8 +56,9 @@ export const PLANVORTEX_ERROR_RANGES: readonly PlanVortexErrorRange[] = [
     //y Meta rechazandola al crearla. Nacieron por encima del techo, la cuarta vez que pasa. 1515 y
     //1516 son los archivos que llegan de la red: 1515 = la red ya no lo tiene (tambien en un
     //comentario), 1516 = ese mensaje o esa posicion no existen. 1517 = ese audio o video no se pudo
-    //convertir con `playable` (el original sigue ahi sin el parametro): la quinta vez.
-    { from: 1500, to: 1517, family: "messaging" },
+    //convertir con `playable` (el original sigue ahi sin el parametro): la quinta vez. 1518 = la red
+    //no admite ese archivo ahi (tipo, peso, o ninguno), en un mensaje o en una respuesta: la sexta.
+    { from: 1500, to: 1518, family: "messaging" },
     { from: 1600, to: 1601, family: "contact" },
     { from: 1900, to: 1906, family: "payment" },
     { from: 2000, to: 2099, family: "product" },
@@ -177,7 +178,7 @@ export class OrganizationError extends PlanVortexError {}
  * cambiando de plan. Por eso los dos rangos comparten clase.
  */
 export class PlanLimitError extends PlanVortexError {}
-/** 1500-1517 — conversaciones, mensajes, plantillas y sus archivos. */
+/** 1500-1518 — conversaciones, mensajes, plantillas y sus archivos. */
 export class MessagingError extends PlanVortexError {}
 /** 1600-1601 — contactos. */
 export class ContactError extends PlanVortexError {}

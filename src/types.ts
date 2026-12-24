@@ -204,6 +204,37 @@ export type SocialCapabilities = Schemas["CommentsSocialCapabilities"];
  */
 export type CommentActions = Schemas["CommentsCommentActions"];
 
+/** Como viaja un archivo en la red: `image`, `video` o `document` (un PDF). La lista puede crecer. */
+export type AttachmentKind = OpenEnum<Schemas["CatalogAttachmentType"]["kind"]>;
+
+/**
+ * Un tipo de archivo que una red admite al contestar, con sus formatos (`mime_types`, listos para un
+ * `<input accept>`) y su peso maximo en MB (1 MB = 1.048.576 bytes).
+ */
+export type AttachmentType = Override<Schemas["CatalogAttachmentType"], { kind: AttachmentKind }>;
+
+/**
+ * Lo que una red admite en UN sitio: un mensaje privado o una respuesta a un comentario.
+ *
+ *  - `types` vacio es que ahi no van archivos (los mensajes de Bluesky, las respuestas de Instagram).
+ *  - `max_files` es cuantos lleva un envio: 1 hoy, 0 donde no hay archivos.
+ *  - `text_with_file` dice si el texto va con el archivo, como pie, contado contra
+ *    `caption_characters`. En `false` (Messenger, Instagram) la red no los junta: el texto sale
+ *    antes como mensaje propio, con el limite de siempre.
+ *  - `text_required` dice si un envio CON archivo necesita ademas texto. Solo LinkedIn, en las
+ *    respuestas; donde no hay archivos sale `true`.
+ *
+ * Es lo mismo contra lo que juzga el servidor antes de llamar a la red (error 1518), asi que no se
+ * copia: se pide con `pv.catalog.socialReplyAttachments()`.
+ */
+export type Attachments = Override<Schemas["CatalogAttachments"], { types: AttachmentType[] }>;
+
+/** Lo que una red admite al contestar: en un mensaje privado (`messages`) y al responder un comentario (`comments`). */
+export type ReplyAttachments = Override<
+    Schemas["CatalogReplyAttachments"],
+    { messages: Attachments; comments: Attachments }
+>;
+
 /**
  * De QUE se genera un plan: la fuente del contenido, no un flujo distinto del asistente.
  *
@@ -863,6 +894,20 @@ export type MessageInput = Override<
  * traducir de vuelta en el unico sitio donde se usa. Y es de WhatsApp y de nadie mas.
  */
 export type MessageTemplate = Record<string, unknown>;
+
+/**
+ * Lo que devuelve mandar un mensaje con archivo (`pv.messages.sendFile()`).
+ *
+ * `message` es el del archivo, el que se pidio: si no salio, `message_errors` dice por que.
+ * `messages` es todo lo que se guardo, en orden, y casi siempre es solo ese. **En Messenger e
+ * Instagram, con texto, son dos**: la red no junta texto y archivo, asi que el texto sale antes como
+ * `simple_message` propio. Gasta una respuesta del cupo, no dos. Si el texto salio y el archivo no,
+ * el texto esta aqui y el archivo lleva su error.
+ */
+export interface SentMessages {
+    message: Message;
+    messages: Message[];
+}
 
 /**
  * Un mensaje intercambiado con un contacto.

@@ -67,6 +67,34 @@ describe("catalog", () => {
         await expect(pv.catalog.publicationLimits()).resolves.toEqual({ max_retries: 3 });
     });
 
+    /**
+     * Lo que admite cada red al contestar (fase 44 del servidor): un objeto por red con `messages` y
+     * `comments`, y se cachea como el resto, porque el panel lo mira cada vez que se abre un chat.
+     */
+    it("pide los adjuntos de cada red y los cachea", async () => {
+        const declaration = {
+            whatsapp: {
+                messages: {
+                    types: [{ kind: "document", mime_types: ["application/pdf"], max_size_mb: 100 }],
+                    max_files: 1,
+                    text_with_file: true,
+                    caption_characters: 1024,
+                    text_required: false,
+                },
+                comments: { types: [], max_files: 0, text_with_file: false, caption_characters: 0, text_required: true },
+            },
+        };
+        const calls = api.mock("get", "/social_reply_attachments", declaration);
+        const pv = api.client();
+
+        const first = await pv.catalog.socialReplyAttachments();
+        await pv.catalog.socialReplyAttachments();
+
+        expect(first.whatsapp?.messages.types[0]?.kind).toBe("document");
+        expect(first.whatsapp?.comments.types).toEqual([]);
+        expect(calls).toHaveLength(1);
+    });
+
     /** No es un capricho de estilo: la ruta del servidor es un POST. Un GET aquí es un 404. */
     it("pide las redes con mensajería en POST", async () => {
         const calls = api.mock("post", "/allowed_social_messages", ["whatsapp", "instagram"]);
