@@ -821,7 +821,7 @@ export type CommentAuthor = Schemas["CommentsCommentAuthor"];
 /**
  * Un hilo LEIDO EN VIVO: lo que la red dice ahora mismo, ya reconciliado con lo guardado.
  *
- * DOS COSAS: `credits_consumed` es dinero de verdad y solo en X —un credito por respuesta
+ * DOS COSAS: `credits_consumed` es dinero de verdad y solo en X —se cobra cada respuesta
  * devuelta, `0` en las demas redes—, y `next_cursor` es el token opaco de la red, que se devuelve
  * TAL CUAL como `offset` en la llamada siguiente. Que falte significa que no hay mas paginas.
  */

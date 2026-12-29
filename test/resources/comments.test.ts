@@ -10,7 +10,7 @@
  *    que no sea el literal `"false"` por un sí, así que un `unread: false` que viajara pediría
  *    justo lo contrario de lo que dice quien llama.
  *  - **El hilo pagina con un cursor opaco**, no con un `offset` numérico, y no tiene `iterate()`
- *    porque en X cada comentario leído cuesta un crédito.
+ *    porque en X cada comentario leído cuesta créditos.
  *  - **Hay DOS rutas de hilo**: la de publicación y la de cuenta. La segunda existe por Google
  *    Business, donde una reseña cuelga de la ficha y no hay publicación con la que llamar a la otra.
  *  - **`reply` puede volver sin `_id`**: la respuesta se publica antes de guardarse y guardarla no

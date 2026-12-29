@@ -236,7 +236,7 @@ describe("publications: el resto del camino", () => {
         expect(calls[0]?.body).toBeUndefined();
     });
 
-    /** `/metrics` llama a la red y en X cuesta un crédito; `/stats` lee lo medido y es gratis. */
+    /** `/metrics` llama a la red y en X cuesta créditos; `/stats` lee lo medido y es gratis. */
     it("separa las métricas en vivo de la serie ya medida", async () => {
         const live = api.mock("get", `/organizations/${ORG_ID}/publish/${PUBLICATION_ID}/metrics`, {
             likes: 12,

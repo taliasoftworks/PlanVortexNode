@@ -8,7 +8,7 @@
  *    con veinte, y es una FOTO de la última vez que se leyó la red. {@link CommentsResource.thread}
  *    es EL HILO: pregunta a la red en ese momento y reconcilia. Para pintar una lista, la bandeja;
  *    para abrir una conversación, el hilo.
- *  - **El hilo en vivo puede costar dinero.** En X cuesta un crédito por comentario devuelto, y por
+ *  - **El hilo en vivo puede costar dinero.** En X cuesta créditos por comentario devuelto, y por
  *    eso la respuesta trae `credits_consumed`. En las otras redes es `0`. Es también la razón de
  *    que no haya un `iterate()` del hilo: encadenar páginas solo es una factura que nadie pidió.
  *  - **Las dos lecturas paginan distinto.** La bandeja va con `offset` numérico; el hilo, con el
@@ -81,7 +81,7 @@ export interface CommentListOptions extends PageOptions {
  */
 export interface CommentThreadOptions {
     /**
-     * Cuántos pedir. **En X es dinero**: se cobra un crédito por cada uno devuelto, y el servidor
+     * Cuántos pedir. **En X es dinero**: se cobra cada uno devuelto, y el servidor
      * lo recorta a su propio tope para que un hilo viral no se lleve el saldo del mes por delante.
      */
     limit?: number | undefined;
@@ -181,7 +181,7 @@ export class CommentsResource extends Resource {
      * sobreviven `_id`, `read` y `replied`. Un comentario que la red ya no devuelve se marca
      * borrado y deja de aparecer en la bandeja.
      *
-     * **En X cuesta un crédito por comentario devuelto** (`credits_consumed` lo dice después).
+     * **En X cuesta créditos por comentario devuelto** (`credits_consumed` lo dice después).
      * Una publicación que nunca llegó a enviarse devuelve el error 936: no hay hilo que leer.
      *
      * **En Telegram NO es en vivo**, y es la única excepción a todo lo anterior: la Bot API no tiene

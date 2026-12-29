@@ -241,7 +241,7 @@ export class PublicationsResource extends Resource {
     /**
      * Pide las métricas A LA RED, en vivo, y devuelve su desglose crudo.
      *
-     * **En X esto cuesta un crédito por lectura.** Para pintar una gráfica usa {@link stats}, que
+     * **En X esto cuesta créditos en cada lectura.** Para pintar una gráfica usa {@link stats}, que
      * lee lo ya medido y no cuesta nada.
      */
     async metrics(
@@ -279,7 +279,7 @@ export class PublicationsResource extends Resource {
      * Lo que hay publicado en el muro de la cuenta **según la red**, no según PlanVortex: incluye
      * lo que se publicó por fuera.
      *
-     * **En X cuesta un crédito por elemento leído**, así que el `limit` es dinero.
+     * **En X cuesta créditos por elemento leído**, así que el `limit` es dinero.
      */
     async listOnNetwork(
         idOrganization: string,

@@ -253,7 +253,7 @@ const { data: comments } = await pv.comments.list(orgId, { unread: true, rating:
 
 // The thread: asked of the network right now, and reconciled with what was stored.
 const thread = await pv.comments.thread(orgId, publicationId);
-console.log(thread.credits_consumed); // X charges one credit per comment read
+console.log(thread.credits_consumed); // X charges for every comment read
 
 // Only offer what the network allows.
 const actions = await pv.comments.actions("instagram");
@@ -265,8 +265,8 @@ if (actions?.delete_others) {
 Five things that surprise everybody:
 
 - **The inbox and the thread are not the same read.** The inbox is a photograph — `collected_date`
-  says how old — and costs nothing. The thread is live, and on X it costs a credit per comment
-  returned. That is also why there is no `iterate()` for a thread.
+  says how old — and costs nothing. The thread is live, and on X every comment returned
+  costs credits. That is also why there is no `iterate()` for a thread.
 - **They paginate differently.** The inbox takes a numeric `offset`; the thread takes back the
   opaque `next_cursor` of the previous page, as `offset`.
 - **A Google Business review hangs off the listing, not off a post**, so it has its own route:

@@ -4,7 +4,7 @@
  *
  * Es el ejemplo de la sección que más gente entiende mal, porque son DOS lecturas y no una:
  * `comments.list()` es la bandeja —sale de la base de datos de PlanVortex, es gratis y es una foto—
- * y `comments.thread()` es el hilo —pregunta a la red en ese momento, y en X cuesta un crédito por
+ * y `comments.thread()` es el hilo —pregunta a la red en ese momento, y en X cuesta créditos por
  * comentario devuelto—. Pintar una lista con la segunda es cómo se hace una factura sin querer.
  *
  *   PLANVORTEX_CLIENT_ID=... PLANVORTEX_CLIENT_SECRET=... \

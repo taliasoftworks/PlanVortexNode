@@ -1266,7 +1266,7 @@ export interface paths {
          * List products
          * @description The products of a catalogue, or a single product when `product_id` is sent. As with the catalogues, `total` counts the page.
          *
-         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise). It also needs the `catalog_management` permission, which Facebook asks for when the Page is connected: a Page connected before 24 December 2026, or by somebody who left that permission out, answers 2004 until it is reconnected, and everything else on it keeps working. Whatever else Meta rejects is a 2002. Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         get: operations["getProducts"];
         put?: never;
@@ -1276,7 +1276,7 @@ export interface paths {
          *
          *     `product_catalog_id` travels as a **query parameter** and is required when creating. Without it the call answers error 2000.
          *
-         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise). It also needs the `catalog_management` permission, which Facebook asks for when the Page is connected: a Page connected before 24 December 2026, or by somebody who left that permission out, answers 2004 until it is reconnected, and everything else on it keeps working. Whatever else Meta rejects is a 2002. Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         post: operations["createProduct"];
         delete?: never;
@@ -1298,7 +1298,7 @@ export interface paths {
          *
          *     **`total` is the size of the page, not of the collection.** Meta paginates with cursors and does not return a count, so there is nothing better to report: keep asking with a larger `offset` until a page comes back short.
          *
-         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise). It also needs the `catalog_management` permission, which Facebook asks for when the Page is connected: a Page connected before 24 December 2026, or by somebody who left that permission out, answers 2004 until it is reconnected, and everything else on it keeps working. Whatever else Meta rejects is a 2002. Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         get: operations["getProductCatalogs"];
         put?: never;
@@ -1308,7 +1308,7 @@ export interface paths {
          *
          *     **The answer carries the identifier, not the object**, even though the field is called `product_catalog`. Read the list back if you need the full catalogue.
          *
-         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise; whatever else Meta rejects is a 2002). Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
+         *     **Facebook only.** It is the only network with `products: true` in `GET /social_capabilities`, and the Page has to belong to a Meta business portfolio, because the catalogues hang off the business (error 2001 otherwise). It also needs the `catalog_management` permission, which Facebook asks for when the Page is connected: a Page connected before 24 December 2026, or by somebody who left that permission out, answers 2004 until it is reconnected, and everything else on it keeps working. Whatever else Meta rejects is a 2002. Instagram does not have it: the catalogue of an Instagram account is read through the brand's Facebook Page, and asking an Instagram account answers 2003. WhatsApp does not have it either, despite its own catalogue. Everything here speaks Meta Commerce, with Meta's own field names.
          */
         post: operations["createProductCatalog"];
         delete?: never;
@@ -1409,7 +1409,7 @@ export interface paths {
          *
          *     This is not the same question as `GET /organizations/{id_organization}/publish`, which lists what PlanVortex has scheduled or sent. Use this one to show the real feed; use that one to manage your own publications.
          *
-         *     **On X (Twitter) this costs credits.** Reading the timeline is billed at one credit per post read, and the budget is checked against `limit` before the call — the most it could cost — and charged afterwards for what actually came back. Ask for less than you need and you pay less.
+         *     **On X (Twitter) this costs credits.** Reading the timeline is billed at 5 credits per post read, and the budget is checked against `limit` before the call — the most it could cost — and charged afterwards for what actually came back. Ask for less than you need and you pay less.
          */
         get: operations["getSocialPublications"];
         put?: never;
@@ -1497,7 +1497,7 @@ export interface paths {
          *
          *     Which comments you may delete depends on the network and on whose comment it is, and the two cases use different permissions of the network's own: `delete_own` for yours, `delete_others` for somebody else's. Instagram, X and TikTok refuse the second; **on Google Business the only thing that can be deleted is your own reply**, never a review. Reading `GET /social_comment_actions` first is the difference between a button that works and one that always errors.
          *
-         *     On X this costs credits.
+         *     On X this costs 10 credits.
          *
          *     On `telegram` both are allowed by the network and both depend on a permission the customer controls: the bot has to be an administrator of the discussion group with the right to delete. When it is not, the answer is error 969 — which is the difference between "this network cannot" and "this particular channel cannot".
          *
@@ -1599,7 +1599,7 @@ export interface paths {
          *
          *     What each network takes, by type and weight, is in `GET /social_reply_attachments` under `comments`, and the file is checked against it before anything is sent or spent. A format or a weight the network does not take answers `1518` with `data.reason` (`type`, `size`, or `files_not_supported` on Instagram, YouTube, TikTok and Google Business, which take text only) and `data.id_upload` or, for a file from the computer, `data.name`. More than one file answers `1509` with `data.max_files`. What went out is noted in the reply's `files_urls`, and `GET .../comments/{id_comment}/files/{index}` downloads it from the network. On X the link arrives with the next read of the thread, because the upload does not return one.
          *
-         *     **On X this costs credits**: 15, or 200 if the text contains a link, charged only on success. A file does not change the price: X does not bill the upload.
+         *     **On X this costs credits**: 10, or 200 if the text contains a link, charged only on success. A file does not change the price: X does not bill the upload.
          *
          *     **On `discord` the reply goes where the comment is.** To a comment in a thread, inside the thread. To a comment from the channel, in the channel and mentioning its author, who is the only person notified.
          *
@@ -2169,7 +2169,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a publication
-         * @description Deletes a publication in PlanVortex and, if it was already sent, removes the post from the network too. It stops being readable by identifier afterwards, so deleting twice answers error 917. For an already-sent X (Twitter) publication, removing the tweet on X is a paid action that consumes 15 X credits; it is only removed on X when there are enough credits. Returns error 940 when the X credit pool is exhausted.
+         * @description Deletes a publication in PlanVortex and, if it was already sent, removes the post from the network too. It stops being readable by identifier afterwards, so deleting twice answers error 917. For an already-sent X (Twitter) publication, removing the tweet on X is a paid action that consumes 10 X credits; it is only removed on X when there are enough credits. Returns error 940 when the X credit pool is exhausted.
          *
          *     **On Telegram there is a 48-hour window.** Past it the Bot API refuses to delete a message whatever the bot's role is, and the answer is error 966 with `published_date` and `max_hours` in `data` — so the sensible thing is to grey the button out rather than offer it and fail. Error 969 is the other case: the bot is no longer allowed to delete there. And an album is several messages: all of them go, or the post would be left half-published in the channel.
          *
@@ -2218,7 +2218,7 @@ export interface paths {
         };
         /**
          * Get publication metrics
-         * @description Reads a publication's current metrics from its social network, with only the metrics that network reports. For X (Twitter) publications, fetching metrics on demand is a paid owned-read that consumes 1 X credit from the client's monthly pool; returns error 940 when it is exhausted.
+         * @description Reads a publication's current metrics from its social network, with only the metrics that network reports. For X (Twitter) publications, fetching metrics on demand is a paid read that consumes 5 X credits from the client's monthly pool, only when X answers; returns error 940 when it is exhausted.
          *
          *     Fields the network did not report are **omitted from the response**, which is not the same as a zero — see the `PublicationStats` schema.
          */
@@ -5381,7 +5381,7 @@ export interface components {
             apps?: number;
             /** @description Connections to a third-party tool material is pulled from (Google Drive, an RSS feed). Not the same thing as an app: an app is API access, and it has its own allowance in `apps`. */
             integrations: number;
-            /** @description Monthly X (Twitter) credits. X bills per use: 15 per post, 200 if the text contains a link, 15 per deletion, 1 per stat read, 1 per timeline item. The pool resets on the 1st of each calendar month and does not roll over. */
+            /** @description Monthly X (Twitter) credits. X bills per use: 15 per post, 200 if the text contains a link, 10 per reply, 10 per deletion, and 5 per post read (stats, timeline items and replies). The pool resets on the 1st of each calendar month and does not roll over. */
             twitter_credits?: number;
         };
         /** @description What is being consumed right now. Same shape as PlanData plus `space`, `publications` and `users`, which are counted but neither charged nor split between organizations. */
@@ -6060,7 +6060,7 @@ export interface components {
         /** @description Statistics collection settings. Only `auto_refresh_twitter` is read; any other key is ignored. */
         StatsSettings: {
             /**
-             * @description Whether the background job refreshes X (Twitter) statistics automatically. Every other network is free and always refreshed; X charges 1 credit per read, so this is the one setting that makes the robot spend the client's credits. Anything other than an explicit `false` is treated as `true`.
+             * @description Whether the background job refreshes X (Twitter) statistics automatically. Every other network is free and always refreshed; X charges 5 credits per read, and each post is read four times in its first month (after 1, 3, 7 and 21 days), so this is the one setting that makes the robot spend the client's credits. Anything other than an explicit `false` is treated as `true`.
              * @default true
              */
             auto_refresh_twitter: boolean;
@@ -10123,7 +10123,7 @@ export interface operations {
              *
              *     | Code | Meaning |
              *     | --- | --- |
-             *     | `940` | X (Twitter) credits exhausted: the most this call could cost (one credit per post, up to `limit`) does not fit in what is left this month. Nothing was read. Response data: { used, limit, cost }. |
+             *     | `940` | X (Twitter) credits exhausted: the most this call could cost (5 credits per post, up to `limit`) does not fit in what is left this month. Nothing was read. Response data: { used, limit, cost }. |
              *     | `1101` | Invalid organization |
              */
             400: {

@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-29
+
+### Fixed
+
+- The docs said that reading on X costs one credit per comment or per post. The rate is PlanVortex's and it
+  changed, so they now point to `credits_consumed`, which says what each read spent.
+
+### Changed
+
+- The OpenAPI copy and the generated types are up to date with the server: what each X read, reply and
+  deletion costs, and error 2004 (a Facebook Page connected without the `catalog_management` permission, which
+  has to be reconnected to use its product catalogues).
+
 ## [0.33.0] - 2026-12-23
 
 A private message and a reply to a comment can carry a file.
