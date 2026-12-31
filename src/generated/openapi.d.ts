@@ -1790,11 +1790,9 @@ export interface paths {
         };
         /**
          * Get the dashboard
-         * @description Every block of an organization's home screen in one call: health, publications, metrics, plan use, AI plans and unread messages.
+         * @description Every block of an organization's home screen in one call: health, publications, metrics, conversations, plan use, AI plans and unread messages.
          *
-         *     **A block the caller cannot read is omitted, not refused.** The endpoint lets in anyone who can read at least one block (the organization, publications, publication stats, account stats, accounts, messages or AI plans) and then checks each block on its own: somebody who can only see publications gets their home with that block, not a 403. A caller who can read none of them gets `520`. `available_blocks` says which blocks were allowed, so an absent block for lack of permission and an absent block for lack of data can be drawn differently.
-         *
-         *     The messages block is also omitted when the client's plan has no messaging.
+         *     **A block the caller cannot read is omitted, not refused.** The endpoint lets in anyone who can read at least one block (the organization, publications, publication stats, account stats, accounts, comments, messages or AI plans) and then checks each block on its own: somebody who can only see publications gets their home with that block, not a 403. A caller who can read none of them gets `520`. `available_blocks` says which blocks were allowed, so an absent block for lack of permission and an absent block for lack of data can be drawn differently.
          */
         get: operations["getDashboard"];
         put?: never;
@@ -3015,9 +3013,9 @@ export interface webhooks {
          *
          *     The change carries ids, the `state` and, when it went out, `external_identifier` (the id on the network) and `publish_date`. When it failed, `error` carries the first of `publication_errors` with its `code` and `message`. The text and the files are in `GET /organizations/{id_organization}/publish/{id_publication}`. These two events go out on every plan.
          *
-         *     ### WhatsApp replies sent from the phone
+         *     ### Replies sent outside PlanVortex
          *
-         *     A WhatsApp number can work in the **WhatsApp Business app** on a phone and in PlanVortex at the same time. What the business sends from the app arrives as `field: "message_echoes"`, with the message in `messageObj` as one of **ours**: `contact_id` is the person it was sent to and `from_contact_id` is absent. Store it in the thread; do not answer it. It does not open WhatsApp's 24-hour window.
+         *     What the business answers from the **WhatsApp Business app** (when the number works in the app and in PlanVortex at the same time), from the **Instagram** app or from its Page's **Messenger** inbox arrives as `field: "message_echoes"`, with the message in `messageObj` as one of **ours**: `contact_id` is the person it was sent to and `from_contact_id` is absent. Store it in the thread; do not answer it. It does not open WhatsApp's 24-hour window. A message sent through PlanVortex does not come back as an echo. Until the end of 2026 the Instagram ones arrived as `messages`.
          *
          *     When a contact edits or deletes a message, or anyone reacts to one, no event is sent: the message itself changes, and the next read returns it with `edit_date`, `deleted_date` or its `reactions`.
          *
@@ -4286,8 +4284,15 @@ export interface components {
             rating?: number;
             /** @description Yours, not the network's. A live read never overwrites it. */
             read: boolean;
-            /** @description Yours, not the network's. Set when you reply through the API. */
+            /** @description Yours, not the network's. Set when the comment is answered through PlanVortex or, once PlanVortex learns of it, in the network's own app. */
             replied: boolean;
+            /**
+             * Format: date-time
+             * @description When the comment was answered for the **first** time, through PlanVortex or in the network's own app. A second reply does not change it.
+             *
+             *     Absent while there is no answer, and also on some comments answered before December 2026, when PlanVortex did not keep this date.
+             */
+            replied_date?: string;
             /** @description Absent when the network does not publish it — not zero */
             reply_count?: number;
             social_network: components["schemas"]["CommentsCommentNetworkName"];
@@ -4433,7 +4438,7 @@ export interface components {
              *     - `messaging_postbacks`: the contact pressed a button or a quick reply. Also in `messageObj`.
              *     - `messaging_seen`: the contact read the conversation. `messageObj` carries the message they read, when we still have it.
              *     - `messaging_error`: the network refused a message we sent. The reason is in `messageObj.message_errors`.
-             *     - `message_echoes`: WhatsApp only, when the number is also used in the **WhatsApp Business app** on a phone. The business replied from the app, and the reply travels in `messageObj` as **our** message (`contact_id` is set, `from_contact_id` is not). It is a separate `field` on purpose: a bot that answers every `messages` must not answer the business itself.
+             *     - `message_echoes`: WhatsApp, Instagram and Facebook. The business replied outside PlanVortex (from the WhatsApp Business or the Instagram app, or from its Page's Messenger inbox), and the reply travels in `messageObj` as **our** message (`contact_id` is set, `from_contact_id` is not). It is a separate `field` on purpose: a bot that answers every `messages` must not answer the business itself.
              *     - `comments`: a comment came in. It travels in `commentObj`, never in `messageObj`.
              * @enum {string}
              */
@@ -4563,7 +4568,7 @@ export interface components {
         /**
          * @description Everything the home screen needs, in ONE round trip.
          *
-         *     **A missing block is not an error.** Each one is checked against its own permission and omitted when the caller cannot read it, instead of failing the whole request; `available_blocks` says which ones were allowed. A block that is `true` in `available_blocks` and absent from the body means there was no data — except `messages`, which also turns to `false` when the plan does not include chat.
+         *     **A missing block is not an error.** Each one is checked against its own permission and omitted when the caller cannot read it, instead of failing the whole request; `available_blocks` says which ones were allowed. A block that is `true` in `available_blocks` and absent from the body means there was no data.
          */
         DashboardDashboard: {
             account_metrics?: {
@@ -4603,30 +4608,40 @@ export interface components {
                 pending_validation: number;
                 total: number;
             };
-            /** @description Which blocks the caller was allowed to see. A `false` here is a permission (or plan) answer; a block that is `true` but empty means there is no data. */
+            /** @description Which blocks the caller was allowed to see. A `false` here is a permission answer; a block that is `true` but empty means there is no data. */
             available_blocks: {
                 account_metrics: boolean;
                 /** @description Needs both `ai_plans:read` and `publication_stats:read`: the block shows plans and their publications' metrics. */
                 ai_plan_results: boolean;
                 ai_plans: boolean;
+                /** @description Needs `comments:read` or `messages:read`. With only one of them the block counts that half, and its `sources` says which. */
+                conversations: boolean;
                 health: boolean;
                 messages: boolean;
                 plan_use: boolean;
                 publication_metrics: boolean;
                 publications: boolean;
             };
+            conversations?: components["schemas"]["DashboardDashboardConversations"];
             /** @description What needs fixing today. Each half has its own permission: somebody who cannot read accounts still sees the failed publications. */
             health?: {
                 accounts_with_errors?: components["schemas"]["DashboardAccountWithError"][];
                 /** @description Up to ten publications in state `with_errors`, newest first. */
                 publications_with_errors?: components["schemas"]["DashboardDashboardPublicationRef"][];
                 total_drafts?: number;
+                /** @description Reviews of one or two stars without an answer, whatever their date. Absent when no Google Business listing is connected, or without `comments:read`. */
+                unanswered_low_reviews?: number;
+                /** @description Comments and reviews nobody has read yet, whatever their date. Absent when no account has a comment inbox, or without `comments:read`. */
+                unread_comments?: number;
                 /** @description Up to ten publications due in the next 48 hours. */
                 upcoming_publications?: components["schemas"]["DashboardDashboardPublicationRef"][];
             };
             messages?: {
+                /** @description Private messages nobody has read yet, in the organization and the children the caller can read. */
                 unread: number;
             };
+            /** @description Where the pending comments, reviews and messages are. `health` and `messages` add up the whole tree, and an inbox belongs to one organization: use this to know which one to open. Sorted by name, empty when nothing is pending, and absent without `comments:read` and `messages:read`. */
+            pending_by_organization?: components["schemas"]["DashboardDashboardPendingOrganization"][];
             plan_use?: components["schemas"]["DashboardPlanUse"];
             publication_metrics?: {
                 by_network: {
@@ -4663,6 +4678,56 @@ export interface components {
             publications?: string[];
             /** @enum {string} */
             state: "pending" | "generating" | "generated" | "validated" | "failed" | "cancelled";
+        };
+        /**
+         * @description What arrived in the range, how much of it was answered and how long that took. The unit is **something that asks for an answer**, which is either a comment or review written by somebody else, or a run of private messages from the same person until your next one. Three messages in a row from one customer count once.
+         *
+         *     An answer counts whether it was sent through PlanVortex or in the network's own app. On the free plan X is left out, as it is in the inbox.
+         */
+        DashboardDashboardConversations: {
+            /** @description `received` split by the day each one arrived, in UTC. Days with nothing are not listed. */
+            by_day?: {
+                /** Format: date */
+                day: string;
+                received: number;
+            }[];
+            /** @description The same count for the previous period. */
+            previous_received?: number;
+            /** @description The same rate for the previous period. */
+            previous_response_rate?: number;
+            /** @description The same median for the previous period. */
+            previous_response_time_seconds?: number;
+            /** @description Things that arrived in the range and ask for an answer. **Absent when no connected account has an inbox**, which is not the same as `0`. */
+            received?: number;
+            /** @description How many of `received` have an answer, whenever it was sent. */
+            replied?: number;
+            /** @description `replied` over `received` minus `set_aside`, from 0 to 1. Absent when there was nothing to answer. */
+            response_rate?: number;
+            /** @description How many answers the median comes from. It can be lower than `replied`: an old answer whose date is not known counts in the rate and not in the time. */
+            response_time_sample?: number;
+            /** @description **Median** time to the first answer, in seconds of clock time (nights and weekends included). Absent when no answer of the range has a known date. */
+            response_time_seconds?: number;
+            /** @description The reviews that arrived in the range. Absent when there were none. */
+            reviews?: {
+                /** @description From 1 to 5. */
+                average_rating: number;
+                count: number;
+                /** @description The average of the previous period. Absent when no review arrived in it. */
+                previous_average_rating?: number;
+            };
+            /** @description Comments of the range that were hidden or deleted without an answer. They are part of `received` but do not lower `response_rate`. */
+            set_aside?: number;
+            /** @description What was counted: only what the caller can read. With `comments:read` alone the block covers comments and reviews, with `messages:read` alone private messages. */
+            sources: ("comments" | "messages")[];
+        };
+        /** @description What is waiting in the inboxes of one organization. Only the counters above zero are present. */
+        DashboardDashboardPendingOrganization: {
+            id_organization: string;
+            /** @description The organization's name. */
+            name: string;
+            unanswered_low_reviews?: number;
+            unread_comments?: number;
+            unread_messages?: number;
         };
         /** @description A publication as the health block projects it: a handful of fields, not a whole `Publication`. `state` is not among them — the list it came from already says what state it is in. */
         DashboardDashboardPublicationRef: {

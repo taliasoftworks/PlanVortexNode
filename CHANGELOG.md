@@ -6,6 +6,30 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-31
+
+The dashboard says how much of the inbox gets an answer and how fast. And what the business answers from
+Instagram or Messenger now arrives as `message_echoes`: read _Changed_ if your app has a webhook.
+
+### Added
+
+- `dashboard.summary` brings the `conversations` block: how many comments, reviews and private messages
+  arrived in the range, how many were answered and the median time to the first answer, each with the previous
+  period. It also has the unread comments and the low reviews without an answer (in `health`), and
+  `pending_by_organization`, which says which organization's inbox they are in. New types:
+  `DashboardConversations` and `DashboardPendingOrganization`.
+- `replied_date` on a comment: when it was answered for the first time, through PlanVortex or in the
+  network's own app.
+
+### Changed
+
+- `message_echoes` also arrives from Instagram and Facebook, not only from WhatsApp: what the business
+  answers from the Instagram app or from its Page's Messenger inbox. PlanVortex used to send the Instagram
+  ones as `messages`, so an app that stored them has to read them from `message_echoes` now. The types did
+  not change; their docs did.
+- The docs no longer say that the `messages` block of the dashboard goes off without chat in the plan: every
+  plan reads its private messages.
+
 ## [0.33.1] - 2026-12-29
 
 ### Fixed

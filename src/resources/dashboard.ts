@@ -70,12 +70,20 @@ export interface PublicationsStatsOptions extends RangeOptions {
 export class DashboardResource extends Resource {
     /**
      * La pantalla de inicio entera en UN viaje: salud operativa, publicaciones, métricas de
-     * publicación y de cuenta, consumo del plan, planes de IA y mensajes sin leer.
+     * publicación y de cuenta, conversaciones, consumo del plan, planes de IA y mensajes sin leer.
      *
      * **Un bloque que falta no es un error.** Cada uno se comprueba contra su propio permiso y se
      * omite si quien llama no puede leerlo, en vez de tumbar la petición entera; `available_blocks`
      * dice cuáles se permitieron. Un bloque en `true` que no viene en el cuerpo significa que no
-     * había datos — salvo `messages`, que también se apaga cuando el plan no incluye chat.
+     * había datos.
+     *
+     * `conversations` dice cuánto llegó, cuánto se contestó y cuánto se tardó, y sus huecos son
+     * respuestas distintas: sin `received`, ninguna cuenta tiene bandeja (no es un cero); sin
+     * `response_time_seconds`, no hay ninguna respuesta con fecha. `sources` dice qué se contó: con
+     * un solo permiso, el bloque es la mitad que se puede leer.
+     *
+     * Los avisos suman la organización y sus hijas, y una bandeja es de UNA:
+     * `pending_by_organization` dice en cuál está lo que queda por leer o por contestar.
      */
     async summary(idOrganization: string, options: RangeOptions & RequestOptions = {}): Promise<Dashboard> {
         return this.httpGet<Dashboard>(

@@ -106,8 +106,8 @@ export interface MessageChange extends AccountWebhookChangeBase {
 }
 
 /**
- * WhatsApp, cuando el número se usa también en la **app WhatsApp Business** del móvil: el negocio
- * contestó desde la app. `messageObj` es un mensaje **nuestro** —lleva `contact_id`, el contacto al
+ * El negocio contestó **fuera de PlanVortex**: desde la app WhatsApp Business del móvil (si el número se
+ * usa también allí), desde la de Instagram o desde la bandeja de Messenger de su página. `messageObj` es un mensaje **nuestro** —lleva `contact_id`, el contacto al
  * que se escribió, y no `from_contact_id`— y llega poblado, como en {@link MessageChange}.
  *
  * Es un evento aparte a propósito, y {@link isMessageChange} **no** lo incluye: un bot que contesta a
@@ -274,8 +274,8 @@ export function isMessageChange(change: WebhookChange): change is MessageChange 
 }
 
 /**
- * El negocio contestó desde la app WhatsApp Business del móvil. No es un mensaje entrante: no lo
- * contestes. {@link isMessageChange} no lo incluye.
+ * El negocio contestó fuera de PlanVortex: desde la app de WhatsApp o de Instagram, o desde la bandeja de
+ * Messenger de su página. No es un mensaje entrante: no lo contestes. {@link isMessageChange} no lo incluye.
  */
 export function isMessageEchoChange(change: WebhookChange): change is MessageEchoChange {
     return change.field === "message_echoes";

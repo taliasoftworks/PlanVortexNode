@@ -16,6 +16,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
+import type { DashboardConversations, DashboardPendingOrganization } from "../../src/index.js";
 import { ContractHarness } from "../helpers/contract.js";
 import {
     ACCOUNT_ID,
@@ -104,6 +105,54 @@ describe("dashboard.summary", () => {
 
         expect(dashboard.ai_plans?.generated_publications).toBe(21);
         expect(dashboard.ai_plans?.pending_validation).toBe(2);
+    });
+
+    it("las conversaciones: lo que falta no es un cero, y lo pendiente dice en qué organización está", async () => {
+        const available_blocks = {
+            health: true,
+            publications: false,
+            publication_metrics: false,
+            account_metrics: false,
+            plan_use: false,
+            ai_plans: false,
+            ai_plan_results: false,
+            messages: true,
+            conversations: true,
+        };
+        api.mock("get", `/organizations/${ORG_ID}/dashboard`, {
+            range,
+            available_blocks,
+            health: { unread_comments: 2, unanswered_low_reviews: 1 },
+            messages: { unread: 0 },
+            conversations: {
+                sources: ["comments", "messages"],
+                received: 13,
+                previous_received: 4,
+                replied: 7,
+                set_aside: 2,
+                response_rate: 0.6364,
+                previous_response_rate: 0.5,
+                response_time_seconds: 2700,
+                response_time_sample: 6,
+                by_day: [{ day: "2026-08-01", received: 13 }],
+                reviews: { count: 2, average_rating: 3.5 },
+            },
+            pending_by_organization: [
+                { id_organization: ORG_ID, name: "Norte", unread_comments: 2, unanswered_low_reviews: 1 },
+            ],
+        });
+        const pv = api.client();
+
+        const dashboard = await pv.dashboard.summary(ORG_ID);
+        const conversations: DashboardConversations | undefined = dashboard.conversations;
+        const pending: DashboardPendingOrganization[] | undefined = dashboard.pending_by_organization;
+
+        expect(conversations?.response_rate).toBe(0.6364);
+        //Del periodo anterior no hay ninguna respuesta con fecha: falta, no es un cero
+        expect(conversations?.previous_response_time_seconds).toBeUndefined();
+        expect(dashboard.health?.unread_comments).toBe(2);
+        expect(pending?.[0]?.name).toBe("Norte");
+        expect(pending?.[0]).not.toHaveProperty("unread_messages");
     });
 
     it("manda el rango en ISO aunque se le pase un Date", async () => {

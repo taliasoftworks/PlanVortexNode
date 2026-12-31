@@ -1333,6 +1333,19 @@ export type DashboardPublicationRef = Schemas["DashboardDashboardPublicationRef"
 export type DashboardAiPlanRef = Schemas["DashboardDashboardAiPlanRef"];
 
 /**
+ * Lo que llego en el rango, cuanto se contesto y cuanto se tardo.
+ *
+ * Cuenta «algo que pide respuesta»: un comentario o una resena de otros, o una RACHA de mensajes
+ * privados de la misma persona hasta la siguiente respuesta. `response_rate` va de 0 a 1 y
+ * `response_time_seconds` es una mediana. **Sin `received` no es que no llegara nada**: es que ninguna
+ * cuenta tiene bandeja.
+ */
+export type DashboardConversations = Schemas["DashboardDashboardConversations"];
+
+/** Lo pendiente en la bandeja de UNA organizacion. Solo trae los contadores que no son cero. */
+export type DashboardPendingOrganization = Schemas["DashboardDashboardPendingOrganization"];
+
+/**
  * La pantalla de inicio entera.
  *
  * **Un bloque que falta no es un error**: cada uno se comprueba contra su propio permiso y se omite
