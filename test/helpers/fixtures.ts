@@ -12,6 +12,8 @@ import type {
     Message,
     Organization,
     Publication,
+    PublicationGroup,
+    PublicationGroupResult,
     Upload,
 } from "../../src/index.js";
 
@@ -20,6 +22,7 @@ export const CLIENT_ID = "66d04a6a427f4c43b9d97f01";
 export const ACCOUNT_ID = "66d04a6a427f4c43b9d97f54";
 export const UPLOAD_ID = "66d04a6a427f4c43b9d97f55";
 export const PUBLICATION_ID = "66d04a6a427f4c43b9d97f60";
+export const GROUP_ID = "66d04a6a427f4c43b9d97f65";
 export const COMMENT_ID = "66d04a6a427f4c43b9d97f70";
 export const CONTACT_ID = "66d04a6a427f4c43b9d97f80";
 
@@ -72,6 +75,29 @@ export const publication: Publication = {
     creation_date: "2026-08-20T10:05:00.000Z",
     publish_date: "2026-09-01T10:00:00.000Z",
     text: "Nuevo horno, nuevas hogazas",
+};
+
+export const publicationGroup: PublicationGroup = {
+    _id: GROUP_ID,
+    name: "January launch",
+    creation_date: "2026-12-31T10:00:00.000Z",
+    total_publications: 6,
+};
+
+/** Un grupo medido. Sin `reach`: ninguna de sus publicaciones lo da, y eso no es un cero. */
+export const publicationGroupResult: PublicationGroupResult = {
+    type: "group",
+    _id: GROUP_ID,
+    name: "January launch",
+    social_networks: ["instagram", "bluesky"],
+    publications: { published: 6, measured: 5, scheduled: 0, failed: 1 },
+    metrics: { engagement: 240, likes: 200 },
+    engagement_per_publication: 48,
+    expected_engagement_per_publication: 30,
+    engagement_vs_average: 1.6,
+    last_publish_date: "2026-01-20T09:00:00.000Z",
+    ranked: true,
+    maturing: false,
 };
 
 /** La misma publicación como la devuelve el LISTADO: `id_account` sin poblar. */

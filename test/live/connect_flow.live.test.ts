@@ -85,9 +85,9 @@ describeLive("flujo de conexión", () => {
             //LO QUE SE MIRA ES EL MÉTODO, no si el enlace viene vacío. Ésta era la excepción escrita
             //a mano para WhatsApp —que llega con `link: ""` porque su alta no es un OAuth sino el
             //embedded signup de Meta— y que dejaba a cualquier integrador mandando a su usuario a
-            //su propia página. Ahora el servidor lo dice, y el que se salga de estos dos métodos
+            //su propia página. Ahora el servidor lo dice, y el que se salga de estos tres métodos
             //rompe aquí en vez de en el navegador de alguien.
-            expect(["redirect", "meta_embedded_signup"]).toContain(link.authorization.type);
+            expect(["redirect", "meta_embedded_signup", "telegram_bot"]).toContain(link.authorization.type);
 
             if (link.authorization.type === "meta_embedded_signup") {
                 //No hay URL que dar, pero sí todo lo que hace falta para levantar el popup.
@@ -96,6 +96,10 @@ describeLive("flujo de conexión", () => {
                     expect(link.authorization[field], `${field} de ${link.social_network}`).toBeTruthy();
                 }
                 continue;
+            }
+
+            if (link.authorization.type === "telegram_bot") {
+                expect(link.authorization.bot_username).toBeTruthy();
             }
 
             //`link`, no `url`: es la URL de la RED, a la que se manda al usuario.

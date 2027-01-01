@@ -89,6 +89,36 @@ if (publication.state === "withErrors") {
 
 A complete, runnable version is in [examples/publish.ts](examples/publish.ts).
 
+To measure several publications together, send the same `group.name` in each one. The group is created
+with the first, and capital letters and extra spaces do not make a new one. And if an AI wrote the
+text, say so with `written_with_assistant`: PlanVortex does not guess it, because a text sent by an
+assistant may have been dictated by a person.
+
+```ts
+await pv.publications.create(orgId, accountId, {
+    social_network: "linkedin",
+    text: draft,
+    group: { name: "January launch" },
+    written_with_assistant: true, // comes back in `ai_generated`, with `text_source: "user"`
+});
+
+// These two also work on a publication that is already out. Nothing is published again.
+await pv.publications.update(orgId, publicationId, { group: { name: "January launch" } });
+
+const { data: groups } = await pv.publicationGroups.list(orgId, { search: "launch" });
+const launch = await pv.publications.list(orgId, { group: [groups[0]._id] });
+
+// How did it do? Without dates, a group asked for by id is measured whole.
+const { groups: [result] } = await pv.publicationGroups.results(orgId, { group: [groups[0]._id] });
+result.engagement_vs_average; // 1.6 is 60% more than your usual posts on those networks
+
+// And which one did best this month? AI plans come in the same list, as `type: "ai_plan"`.
+const month = await pv.publicationGroups.results(orgId, { from_date: "2026-12-01T00:00:00Z" });
+
+// `origin` says where each publication was created. PlanVortex sets it and nothing changes it.
+const fromAssistants = await pv.publications.list(orgId, { origin: ["mcp_hosted", "mcp_local"] });
+```
+
 Every listing pages the same way — `{data, total}` — and every one has an iterator that chains the
 pages for you:
 
@@ -110,6 +140,7 @@ for await (const publication of pv.publications.iterate(orgId, { state: ["ready"
 | `pv.accounts`      | `list`, `iterate`, `get`, `update`, `remove`, `metrics`, `metricList`, `destinations`, `destination`, `publishSettings`, `getPersistentMenu`, `setPersistentMenu`, `connectLinks`, `connect`, `enable`                                 |
 | `pv.uploads`       | `create`, `list`, `iterate`, `get`, `publications`, `summary`, `update`, `remove`, `bulkDelete`, `import`                                                                                                                              |
 | `pv.publications`  | `create`, `get`, `list`, `iterate`, `listByAccount`, `update`, `updateByAccount`, `remove`, `retry`, `metrics`, `stats`, `listOnNetwork`                                                                                               |
+| `pv.publicationGroups` | `list`, `iterate`, `results`, `update`, `remove`. A group is created by sending `group` in a publication |
 | `pv.comments`      | `list`, `iterate`, `unreadCount`, `thread`, `threadByAccount`, `replies`, `reply`, `update`, `markRead`, `remove`, `actions`, `downloadFile`                                                                                           |
 | `pv.messages`      | `conversations`, `iterateConversations`, `conversationTotals`, `list`, `iterate`, `send`, `markConversationRead`, `unreadCount`, `removeByAccount`, `templates`, `createTemplate`, `deleteTemplate`, `downloadFile`                    |
 | `pv.contacts`      | `list`, `iterate`, `get`, `create`, `update`, `merge`, `remove`, `removeAll`                                                                                                                                                           |

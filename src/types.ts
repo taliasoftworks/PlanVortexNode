@@ -643,11 +643,56 @@ export type AiImageOrigin = Schemas["AiImageOrigin"];
 /**
  * Que parte de una {@link Publication} genero la IA. **Ausente = nada.**
  *
- * `text` lo sella el planificador al crear el borrador y no cambia aunque el texto se reescriba:
- * dice de donde salio, no quien lo reviso. `image` se recalcula con los ficheros cada vez que se
- * guarda: cambiar la imagen generada por una foto propia lo apaga.
+ * `text` no cambia aunque el texto se reescriba: dice de donde salio, no quien lo reviso.
+ * `text_source` dice quien lo afirma: `planvortex`, el planificador, que lo sella al crear el
+ * borrador y no se puede quitar (error 2514); o `user`, quien creo o edito la publicacion y mando
+ * `written_with_assistant`. Puede faltar en borradores viejos del planificador: leelo entonces como
+ * `planvortex`. `image` se recalcula con los ficheros cada vez que se guarda: cambiar la imagen
+ * generada por una foto propia lo apaga.
  */
 export type PublicationAiGenerated = Schemas["PublicationAiGenerated"];
+
+/**
+ * El grupo de una {@link Publication}: un nombre que juntan varias para medirlas por separado.
+ *
+ * Viene copiado dentro de cada publicacion. Lo que se MANDA es `{ name }` o `{ _id }`
+ * ({@link PublicationInput}), y devolver el que acabas de leer tambien vale.
+ */
+export type PublicationGroupRef = Schemas["PublicationGroupRef"];
+
+/** Un grupo en `pv.publicationGroups`: ademas del nombre, cuantas publicaciones tiene. */
+export type PublicationGroup = Schemas["PublicationsPublicationGroup"];
+
+/**
+ * Lo que rindio un grupo, o un plan de IA, con lo que publico. `type` dice cual de los dos es, y en un
+ * plan `name` es el tema que se le pidio, que nombre no tiene.
+ *
+ * Se lee igual que un {@link AiPlanResult}: solo compiten por los primeros puestos los que traen
+ * `ranked: true`, `maturing: true` es que sus numeros todavia se mueven, y `engagement_vs_average`
+ * es lo que dice si va bien (1 = como tus publicaciones habituales en esas redes). Una metrica que
+ * falta en `metrics` es que ninguna de sus publicaciones la da, no un cero.
+ */
+export type PublicationGroupResult = Schemas["PublicationsPublicationGroupResult"];
+
+/** Lo que devuelve {@link PublicationGroupsResource.results}: los dias medidos, el orden y la pagina. */
+export type PublicationGroupResults = Schemas["PublicationsPublicationGroupResults"];
+
+/** Por que se pueden ordenar los resultados de los grupos, siempre de mas a menos. */
+export type PublicationGroupResultsSort = NonNullable<
+    NonNullable<Operations["getPublicationGroupResults"]["parameters"]["query"]>["sort"]
+>;
+
+/** Por donde se creo una publicacion. Tambien crece: no rechaces un valor que no reconozcas. */
+export type PublicationOriginSurface = OpenEnum<Schemas["PublicationOrigin"]["surface"]>;
+
+/**
+ * Donde se creo una {@link Publication}: el panel, un asistente, la API, el planificador o un feed.
+ *
+ * Lo pone PlanVortex al crearla y ninguna edicion lo cambia; no se puede mandar. **No dice quien
+ * escribio el texto** —a un asistente se le puede dictar—: eso es {@link PublicationAiGenerated}.
+ * Ausente en las publicaciones de antes de que PlanVortex empezara a apuntarlo.
+ */
+export type PublicationOrigin = Override<Schemas["PublicationOrigin"], { surface: PublicationOriginSurface }>;
 
 /**
  * La red aun esta PROCESANDO lo que se le mando y PlanVortex espera para publicarlo: hoy, un video
@@ -694,6 +739,7 @@ export type Publication = Override<
         state: PublicationState;
         publication_type: PublicationType;
         engagement_base: EngagementBase;
+        origin: PublicationOrigin;
         files: Upload[];
         //Se reescribe con NUESTRO `Account`, el de la enumeracion abierta. Con el generado, una
         //cuenta de una red que este paquete todavia no conozca no encajaria aqui.
@@ -734,6 +780,14 @@ export type PublicationErrorDetail = Publication["publication_errors"][number];
  * carrusel es de 2 a 5 imagenes sin mezclar con video (990), y `title` y `text` son dos campos con
  * dos limites —100 y 800— que ademas no se cuentan en la misma unidad (995): el titulo en puntos de
  * codigo, la descripcion en unidades UTF-16. Los dos numeros vienen de `catalog.socialLimits()`.
+ *
+ * **Y dos etiquetas que valen en todas las redes** y que ninguna red ve:
+ *
+ *  - **`group`**: `{ name }` la mete en el grupo de ese nombre, y lo crea si no existe. No hay que
+ *    crearlo antes, y varias peticiones a la vez con el mismo nombre acaban en uno solo. `null` la
+ *    saca. El `{ _id }` de otra organizacion es un 2511.
+ *  - **`written_with_assistant`**: `true` si el texto lo escribio una IA, la tuya o el asistente que
+ *    llama. PlanVortex no lo adivina. Vuelve en `ai_generated` ({@link PublicationAiGenerated}).
  */
 export type PublicationInput = Override<
     Schemas["PublicationsPublicationInput"],

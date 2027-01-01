@@ -70,6 +70,12 @@ const CASES: IteratorCase[] = [
         open: (pv) => pv.publications.iterate(ORG_ID, { limit: 2 }),
     },
     {
+        name: "publicationGroups",
+        path: `/organizations/${ORG_ID}/publication_groups`,
+        envelope: "groups",
+        open: (pv) => pv.publicationGroups.iterate(ORG_ID, { limit: 2 }),
+    },
+    {
         name: "comments",
         path: `/organizations/${ORG_ID}/comments`,
         envelope: "comments",

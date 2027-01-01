@@ -24,6 +24,7 @@ import { MessagesResource } from "./resources/messages.js";
 import { ClientsResource } from "./resources/clients.js";
 import { OrganizationsResource } from "./resources/organizations.js";
 import { ProductsResource } from "./resources/products.js";
+import { PublicationGroupsResource } from "./resources/publication_groups.js";
 import { PublicationsResource } from "./resources/publications.js";
 import { UploadsResource } from "./resources/uploads.js";
 import { PLANVORTEX_API_URL, VERSION } from "./version.js";
@@ -92,6 +93,8 @@ export class PlanVortex {
     readonly uploads: UploadsResource;
     /** Publicaciones: crear, programar, reintentar y medir. */
     readonly publications: PublicationsResource;
+    /** Los grupos de publicaciones: listarlos, renombrarlos y borrarlos. Se crean al publicar. */
+    readonly publicationGroups: PublicationGroupsResource;
     /** Comentarios y reseñas: la bandeja, el hilo en vivo y la moderación. */
     readonly comments: CommentsResource;
     /** El buzón privado: conversaciones, mensajes y plantillas. Sólo en las redes con chat. */
@@ -163,6 +166,7 @@ export class PlanVortex {
         this.accounts = new AccountsResource(this);
         this.uploads = new UploadsResource(this);
         this.publications = new PublicationsResource(this);
+        this.publicationGroups = new PublicationGroupsResource(this);
         this.comments = new CommentsResource(this, this.catalog);
         this.messages = new MessagesResource(this);
         this.contacts = new ContactsResource(this);

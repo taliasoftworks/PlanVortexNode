@@ -24,6 +24,7 @@ import type {
     Paginated,
     Publication,
     PublicationInput,
+    PublicationOriginSurface,
     PublicationState,
     PublicationStats,
     PublicationStatsHistory,
@@ -45,6 +46,13 @@ export interface PublicationListOptions extends PageOptions {
     accounts?: readonly string[] | undefined;
     /** Sólo estas redes. */
     social_network?: readonly SocialNetwork[] | undefined;
+    /** Sólo las de estos grupos, por identificador (`publication.group._id`), no por nombre. */
+    group?: readonly string[] | undefined;
+    /**
+     * Sólo las creadas por estos sitios (`publication.origin.surface`). Las de antes de que
+     * PlanVortex empezara a apuntarlo no tienen origen y no salen nunca.
+     */
+    origin?: readonly PublicationOriginSurface[] | undefined;
 }
 
 /** Lo que devuelve reintentar: la publicación tal y como quedó, y el tope que aplica el servidor. */
@@ -84,6 +92,18 @@ export class PublicationsResource extends Resource {
      *     files: [upload._id],
      *     destination: { id: board.id, name: board.name },
      *     link: "https://panaderia.example/centeno",
+     * });
+     * ```
+     *
+     * **Para medir varias juntas**, mándales el mismo `group.name`: el grupo se crea solo con la
+     * primera. Y si el texto lo ha escrito una IA, dilo con `written_with_assistant`.
+     *
+     * ```ts
+     * await pv.publications.create(orgId, accountId, {
+     *     social_network: "linkedin",
+     *     text: draft,
+     *     group: { name: "January launch" },
+     *     written_with_assistant: true,
      * });
      * ```
      */
@@ -162,6 +182,15 @@ export class PublicationsResource extends Resource {
      *
      * Editar PONE EL CONTADOR DE REINTENTOS A CERO: el contador cuenta intentos de publicar *ese*
      * contenido, y acabas de cambiarlo. Es además la salida cuando se agotan los tres.
+     *
+     * **La excepción son las etiquetas**: un cuerpo que sólo lleva `group`, `written_with_assistant` o
+     * los dos vale en cualquier estado, también en una `sended`, y ni la publica ni toca el contador.
+     * Es como se mete en un grupo lo que ya salió.
+     *
+     * ```ts
+     * await pv.publications.update(orgId, publication._id, { group: { name: "January launch" } });
+     * await pv.publications.update(orgId, publication._id, { group: null }); // la saca
+     * ```
      */
     async update(
         idOrganization: string,
@@ -311,6 +340,8 @@ function listQuery(options: PublicationListOptions): Query {
         state: options.state,
         accounts: options.accounts,
         social_network: options.social_network,
+        group: options.group,
+        origin: options.origin,
     };
 }
 

@@ -6,6 +6,41 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.35.0] - 2027-01-01
+
+Publications can be put in groups, to measure them apart from the rest, and they say where they were
+created and whether an AI wrote the text.
+
+### Added
+
+- `group` when creating or updating a publication: `{ name }` puts it in the group with that name and
+  creates the group if there is none, `{ _id }` uses one that exists and `null` takes it out. Several
+  requests at once with the same name end in one group.
+- `pv.publicationGroups`: `list`, `iterate`, `update` (rename) and `remove`, which leaves the publications
+  where they are. There is no `create`, because a group is created by the first publication that names it.
+- `pv.publicationGroups.results`: what each group achieved with what it published, compared with your usual
+  posts on the same networks, and the AI plans in the same list. With dates it counts what each group published
+  in them; a group asked for by `_id` without dates is measured whole. It needs `publications:read` and
+  `publication_stats:read`, and the AI plans come only with `ai_plans:read`.
+- `written_with_assistant` when creating or updating a publication: `true` says that an AI wrote the text.
+  It comes back in `ai_generated`, as `text: true` with the new `text_source: "user"`. The text of the AI
+  planner has `text_source: "planvortex"` and cannot be unmarked.
+- `origin` on a publication: where it was created (the panel, an assistant, the API, the AI planner, an RSS
+  feed), which assistant or tool, and with which app. It is read-only, and it is missing on publications
+  created before PlanVortex started recording it.
+- `group` and `origin` as filters of `publications.list`, `iterate` and `listByAccount`.
+- Types `PublicationGroup`, `PublicationGroupRef`, `PublicationGroupListOptions`, `PublicationGroupResult`,
+  `PublicationGroupResults`, `PublicationGroupResultsOptions`, `PublicationGroupResultsSort`,
+  `PublicationOrigin` and `PublicationOriginSurface`.
+
+### Changed
+
+- `publications.update` with only `group`, `written_with_assistant` or both works on a publication in any
+  state, already published included. Nothing is sent to the network. Any other change to a published one is
+  still error 921.
+- `ai_generated.text` no longer means "the PlanVortex planner wrote it" on its own: look at `text_source`. If
+  it is missing, it was the planner.
+
 ## [0.34.0] - 2026-12-31
 
 The dashboard says how much of the inbox gets an answer and how fast. And what the business answers from

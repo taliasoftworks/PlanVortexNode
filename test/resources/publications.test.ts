@@ -18,6 +18,7 @@ import { accountId } from "../../src/index.js";
 import { ContractHarness } from "../helpers/contract.js";
 import {
     ACCOUNT_ID,
+    GROUP_ID,
     ORG_ID,
     PUBLICATION_ID,
     account,
@@ -52,6 +53,36 @@ describe("publications.create", () => {
             publish_date: "2026-09-01T10:00:00.000Z",
         });
         expect(created._id).toBe(PUBLICATION_ID);
+    });
+
+    /** Las etiquetas van en el cuerpo tal cual y vuelven leídas: el grupo con su id, el texto con quién lo dice. */
+    it("manda el grupo y el texto hecho con IA, y los entrega como los guarda el servidor", async () => {
+        const calls = api.mock("post", `/organizations/${ORG_ID}/accounts/${ACCOUNT_ID}/publish`, {
+            publication: {
+                ...publication,
+                group: { _id: GROUP_ID, name: "January launch" },
+                origin: { surface: "api", agent: "planvortex-node", id_app: "66d04a6a427f4c43b9d97fa0" },
+                ai_generated: { text: true, image: false, text_source: "user" },
+            },
+        });
+        const pv = api.client();
+
+        const created = await pv.publications.create(ORG_ID, ACCOUNT_ID, {
+            social_network: "instagram",
+            files: [upload._id],
+            group: { name: "January launch" },
+            written_with_assistant: true,
+        });
+
+        expect(calls[0]?.body).toEqual({
+            social_network: "instagram",
+            files: [upload._id],
+            group: { name: "January launch" },
+            written_with_assistant: true,
+        });
+        expect(created.group?._id).toBe(GROUP_ID);
+        expect(created.origin?.surface).toBe("api");
+        expect(created.ai_generated?.text_source).toBe("user");
     });
 
     /** `files` sale como ids y vuelve poblado. Es asimétrico y es lo que hace el servidor. */
@@ -300,6 +331,33 @@ describe("publications: lo que falla antes de salir a la red", () => {
         expect(page.total).toBe(1);
         expect(page.data[0]?._id).toBe(PUBLICATION_ID);
         expect(calls[0]?.query.limit).toEqual(["5"]);
+    });
+
+    /** Los dos filtros van repetidos en la query, y los dos listados los llevan. */
+    it("list y listByAccount filtran por grupo y por origen", async () => {
+        const list = api.mock("get", `/organizations/${ORG_ID}/publish`, { publications: [], total: 0 });
+        const byAccount = api.mock("get", `/organizations/${ORG_ID}/accounts/${ACCOUNT_ID}/publish`, {
+            publications: [],
+            total: 0,
+        });
+        const pv = api.client();
+        const filter = { group: [GROUP_ID, PUBLICATION_ID], origin: ["mcp_hosted", "mcp_local"] };
+
+        await pv.publications.list(ORG_ID, filter);
+        await pv.publications.listByAccount(ORG_ID, ACCOUNT_ID, filter);
+
+        expect(list[0]?.query).toEqual(filter);
+        expect(byAccount[0]?.query).toEqual(filter);
+    });
+
+    /** `null` es la orden de sacarla del grupo: si se perdiera por el camino, no haría nada. */
+    it("update manda `group: null` para sacarla del grupo", async () => {
+        const calls = api.mock("put", `/organizations/${ORG_ID}/publish/${PUBLICATION_ID}`, { publication });
+        const pv = api.client();
+
+        await pv.publications.update(ORG_ID, PUBLICATION_ID, { group: null });
+
+        expect(calls[0]?.body).toEqual({ group: null });
     });
 
     /**

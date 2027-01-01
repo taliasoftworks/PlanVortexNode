@@ -161,6 +161,17 @@ describe("la clasificacion de errores", () => {
     });
 
     /**
+     * Las etiquetas de una publicacion: 2510 (nombre de grupo que no vale), 2511 (grupo de otra
+     * organizacion), 2512 (renombrar a un nombre cogido), 2513 (origen que no existe en el filtro) y
+     * 2514 y 2515 (`written_with_assistant`). Se LANZAN, no viajan en `publication_errors`.
+     */
+    it("clasifica los codigos de los grupos y del texto hecho con IA", () => {
+        for (const code of [2510, 2511, 2512, 2513, 2514, 2515]) {
+            expect(apiError(code)).toBeInstanceOf(PublicationError);
+        }
+    });
+
+    /**
      * Los que habian ido naciendo por encima del techo de su rango: 555-557 (la sesion de conexion),
      * 717 y 718 (una cuenta en pausa), 1309-1311 (cliente suspendido, tope del plan a medida y la
      * eleccion de cuentas ya hecha) y los 2700 de Discord, que son todos de conectar la cuenta.

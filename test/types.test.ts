@@ -47,7 +47,9 @@ import type {
     PlannerTemplateName,
     Publication,
     PublicationAiGenerated,
+    PublicationGroupRef,
     PublicationInput,
+    PublicationOrigin,
     PublicationPending,
     PublicationState,
     SocialAuthorizationMethod,
@@ -128,10 +130,12 @@ describe("el paquete OpenAPI commiteado", () => {
      * `list` ya no se lo dice al contacto. La 147 y la 148 son de la biblioteca de ficheros: el
      * resumen de espacio y el borrado en lote (`uploads.summary` y `uploads.bulkDelete`). La 149 es
      * `GET /social_reply_attachments`, qué archivos admite cada red al contestar
-     * (`catalog.socialReplyAttachments`).
+     * (`catalog.socialReplyAttachments`). De la 150 a la 152, los grupos de publicaciones: listar,
+     * renombrar y borrar (`publicationGroups`). Crear no es una ruta: nacen al publicar. La 153 es
+     * lo que rindió cada uno (`publicationGroups.results`).
      */
     it("trae las operaciones del alcance", () => {
-        expect(operations(bundle.paths)).toHaveLength(149);
+        expect(operations(bundle.paths)).toHaveLength(153);
         expect(Object.keys(bundle.webhooks)).toEqual(["comments"]);
     });
 
@@ -506,6 +510,33 @@ describe("la decimocuarta red publica y no comenta", () => {
         expectTypeOf<NonNullable<PublicationInput["destination"]>["id"]>().toEqualTypeOf<
             string | undefined
         >();
+    });
+});
+
+/**
+ * Las etiquetas de una publicacion (grupo, origen y texto hecho con IA). El origen es ABIERTO como
+ * las redes: el dia que PlanVortex cree publicaciones desde otro sitio, esto tiene que compilar.
+ */
+describe("el grupo, el origen y el texto hecho con IA", () => {
+    it("manda un grupo por nombre, por id o null, y recibe uno con los dos", () => {
+        const porNombre: PublicationInput = { social_network: "linkedin", group: { name: "Enero" } };
+        const leido: PublicationGroupRef = { _id: cuenta._id, name: "Enero" };
+        const porId: PublicationInput = { social_network: "linkedin", group: leido };
+        const fuera: Partial<PublicationInput> = { group: null, written_with_assistant: null };
+
+        expect(porNombre.group?.name).toBe(porId.group?.name);
+        expect(fuera.group).toBeNull();
+        expectTypeOf<Publication["group"]>().toEqualTypeOf<PublicationGroupRef | undefined>();
+    });
+
+    it("admite una superficie que este paquete no conoce y conserva las que si", () => {
+        const origen: PublicationOrigin = { surface: "una_que_no_existe", agent: "claude" };
+
+        expect(origen.surface).toBe("una_que_no_existe");
+        expectTypeOf<Publication["origin"]>().toEqualTypeOf<PublicationOrigin | undefined>();
+        expectTypeOf<OpenApiComponents["schemas"]["PublicationOrigin"]["surface"]>()
+            .extract<"mcp_hosted">()
+            .toEqualTypeOf<"mcp_hosted">();
     });
 });
 

@@ -11035,6 +11035,42 @@
                 ]
               }
             }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "explode": true,
+            "description": "Only publications in these groups, by identifier. Repeat the parameter for more than one.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "explode": true,
+            "description": "Only publications created through these places (`origin.surface`). Repeat the parameter for more than one. Publications created before PlanVortex started recording it have no origin and never match.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "panel",
+                  "api",
+                  "mcp_local",
+                  "mcp_hosted",
+                  "connect",
+                  "other",
+                  "ai_plan",
+                  "feed"
+                ]
+              }
+            }
           }
         ],
         "responses": {
@@ -11049,7 +11085,7 @@
             }
           },
           "400": {
-            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `523` | Invalid application |",
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `503` | Invalid identifier in `group`. |\n| `2513` | `origin` is not one of the values a publication can have. Response data: { origin, allowed }. |\n| `523` | Invalid application |",
             "content": {
               "application/json": {
                 "schema": {
@@ -11154,6 +11190,26 @@
                     "text": "Work in progress",
                     "state": "draft"
                   }
+                },
+                "group": {
+                  "summary": "Schedule a post inside a group",
+                  "value": {
+                    "social_network": "linkedin",
+                    "text": "The new shop opens on Sunday",
+                    "publish_date": "2027-01-15T09:00:00+01:00",
+                    "group": {
+                      "name": "January launch"
+                    }
+                  }
+                },
+                "writtenWithAssistant": {
+                  "summary": "Schedule a post whose text an AI wrote",
+                  "value": {
+                    "social_network": "linkedin",
+                    "text": "The new shop opens on Sunday",
+                    "publish_date": "2027-01-15T09:00:00+01:00",
+                    "written_with_assistant": true
+                  }
                 }
               }
             }
@@ -11171,7 +11227,7 @@
             }
           },
           "400": {
-            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `806` | Invalid upload identifier. One of the `files` belongs to another organization, or is not an identifier at all; `data.id_upload` says which. Nothing is saved. An upload that no longer exists is not this error: see `files`. |\n| `924` | Max publication reached per month |\n| `918` | Publications must be attached to an account. Missing property: id_account |\n| `913` | Invalid publication type |\n| `914` | Invalid publication state |\n| `923` | Social network doesn't allow this publication type |\n| `700` | Account not connected, missing authorizations tokens |\n| `915` | You should write a text or, at least, upload some image or video |\n| `940` | X (Twitter) credits exhausted. Not enough monthly credits to publish this tweet. Response data: { used, limit }. |\n| `523` | Invalid application |",
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `806` | Invalid upload identifier. One of the `files` belongs to another organization, or is not an identifier at all; `data.id_upload` says which. Nothing is saved. An upload that no longer exists is not this error: see `files`. |\n| `924` | Max publication reached per month |\n| `918` | Publications must be attached to an account. Missing property: id_account |\n| `913` | Invalid publication type |\n| `914` | Invalid publication state |\n| `923` | Social network doesn't allow this publication type |\n| `700` | Account not connected, missing authorizations tokens |\n| `915` | You should write a text or, at least, upload some image or video |\n| `940` | X (Twitter) credits exhausted. Not enough monthly credits to publish this tweet. Response data: { used, limit }. |\n| `2510` | `group` is not an object with the `_id` of one of your groups or with a `name` that fits. A plain text is this error too. Response data: { max_characters }. Nothing is saved. |\n| `2511` | That group does not exist in this organization. Response data: { id_group }. Nothing is saved. |\n| `2515` | `written_with_assistant` is not `true` or `false`. Response data: { written_with_assistant }. Nothing is saved. |\n| `523` | Invalid application |",
             "content": {
               "application/json": {
                 "schema": {
@@ -11209,7 +11265,7 @@
           "publications"
         ],
         "summary": "List publications",
-        "description": "Every publication of the organization, paginated and filterable by date, text, network, account and state.",
+        "description": "Every publication of the organization, paginated and filterable by date, text, network, account, state, group and origin.",
         "operationId": "getPublications",
         "x-planvortex-identity": [
           "current_user",
@@ -11335,6 +11391,42 @@
                 ]
               }
             }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "explode": true,
+            "description": "Only publications in these groups, by identifier. Repeat the parameter for more than one.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "explode": true,
+            "description": "Only publications created through these places (`origin.surface`). Repeat the parameter for more than one. Publications created before PlanVortex started recording it have no origin and never match.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "panel",
+                  "api",
+                  "mcp_local",
+                  "mcp_hosted",
+                  "connect",
+                  "other",
+                  "ai_plan",
+                  "feed"
+                ]
+              }
+            }
           }
         ],
         "responses": {
@@ -11349,7 +11441,7 @@
             }
           },
           "400": {
-            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `523` | Invalid application |",
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `503` | Invalid identifier in `group`. |\n| `2513` | `origin` is not one of the values a publication can have. Response data: { origin, allowed }. |\n| `523` | Invalid application |",
             "content": {
               "application/json": {
                 "schema": {
@@ -11461,7 +11553,7 @@
           "publications"
         ],
         "summary": "Update a publication",
-        "description": "Changes the text, files, publication date or state of a publication in PlanVortex.\n\n**A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.",
+        "description": "Changes the text, files, publication date or state of a publication in PlanVortex.\n\n**A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.\n\n**The group and `written_with_assistant` are the only things you can change on a post that is already published.** Send one or both and nothing else: it works in any state, the content is not checked again and nothing is sent to the network.",
         "operationId": "updatePublication",
         "x-planvortex-identity": [
           "current_user",
@@ -11507,6 +11599,14 @@
                   "value": {
                     "publish_date": "2026-09-15T09:30:00.000Z"
                   }
+                },
+                "group": {
+                  "summary": "Move it to a group",
+                  "value": {
+                    "group": {
+                      "name": "January launch"
+                    }
+                  }
                 }
               }
             }
@@ -11524,7 +11624,7 @@
             }
           },
           "400": {
-            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `806` | Invalid upload identifier. One of the `files` this edit adds belongs to another organization, or is not an identifier at all; `data.id_upload` says which. The files the publication already had are not checked again. |\n| `917` | Publication doesn't exists |\n| `935` | Invalid publication |\n| `921` | Can't update a publication already sended, **or one the network is still processing** (state `publishing` with `pending_publish`; then `data.state` is `publishing`). Editing it would publish it twice. It can be edited again if it fails. |\n| `940` | X (Twitter) credits exhausted. Not enough monthly credits to publish this tweet (same link detection and 15/200 tariff as on create). Response data: { used, limit }. |\n| `523` | Invalid application |",
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `806` | Invalid upload identifier. One of the `files` this edit adds belongs to another organization, or is not an identifier at all; `data.id_upload` says which. The files the publication already had are not checked again. |\n| `917` | Publication doesn't exists |\n| `935` | Invalid publication |\n| `921` | Can't update a publication already sended, **or one the network is still processing** (state `publishing` with `pending_publish`; then `data.state` is `publishing`). Editing it would publish it twice. It can be edited again if it fails. |\n| `940` | X (Twitter) credits exhausted. Not enough monthly credits to publish this tweet (same link detection and 15/200 tariff as on create). Response data: { used, limit }. |\n| `2510` | `group` is not an object with the `_id` of one of your groups or with a `name` that fits. A plain text is this error too. Response data: { max_characters }. Nothing is saved. |\n| `2511` | That group does not exist in this organization. Response data: { id_group }. Nothing is saved. |\n| `2514` | `written_with_assistant` is `false` or `null` on a text that the PlanVortex AI planner wrote. Nothing is saved. |\n| `2515` | `written_with_assistant` is not `true` or `false`. Response data: { written_with_assistant }. Nothing is saved. |\n| `523` | Invalid application |",
             "content": {
               "application/json": {
                 "schema": {
@@ -11704,6 +11804,429 @@
             "source": "from planvortex import PlanVortex\n\npv = PlanVortex()\n\nresult = pv.publications.retry(id_organization, id_publication)"
           }
         ]
+      }
+    },
+    "/organizations/{id_organization}/publication_groups": {
+      "get": {
+        "tags": [
+          "publications"
+        ],
+        "summary": "List publication groups",
+        "description": "The publication groups of the organization, newest first, and how many publications each one has.\n\nThere is no call to create a group: it is created the first time you name it in `group`, when you create or update a publication.\n\nRequires the `publications:read` permission.",
+        "operationId": "getPublicationGroups",
+        "parameters": [
+          {
+            "name": "id_organization",
+            "in": "path",
+            "description": "Organization identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Only groups whose name contains this text",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of records to skip (pagination)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of groups to return (pagination)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            }
+          }
+        ],
+        "x-planvortex-identity": [
+          "current_user",
+          "current_app"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationsPublicationGroupList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `523` | Invalid application |",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled error by the server"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl \"https://api.planvortex.com/v1.0.0/organizations/$ID_ORGANIZATION/publication_groups\" \\\n  -H \"Authorization: Bearer $PLANVORTEX_TOKEN\""
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node",
+            "source": "import { PlanVortex } from \"planvortex\";\n\nconst pv = new PlanVortex({\n    clientId: process.env.PLANVORTEX_CLIENT_ID,\n    clientSecret: process.env.PLANVORTEX_CLIENT_SECRET,\n});\n\n// No typed method for this endpoint yet — this is the same authenticated transport.\nconst { data } = await pv.request({\n    method: \"GET\",\n    path: `/organizations/${idOrganization}/publication_groups`,\n});"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "from planvortex import HttpRequest, PlanVortex\n\npv = PlanVortex()\n\n# No typed method for this endpoint yet — this is the same authenticated transport.\nresponse = pv.request(\n    HttpRequest(\n        method=\"GET\",\n        path=f\"/organizations/{id_organization}/publication_groups\",\n    )\n)"
+          }
+        ],
+        "x-planvortex-sdk-note": "The official libraries have no typed method for this endpoint yet. The sample uses their escape hatch, which is authenticated exactly like the rest."
+      }
+    },
+    "/organizations/{id_organization}/publication_groups/results": {
+      "get": {
+        "tags": [
+          "publications"
+        ],
+        "summary": "Compare publication groups",
+        "description": "What each publication group achieved, compared with the usual posts of the organization on the same networks. The plans of the AI planner are in the same list, with `type` in `ai_plan`.\n\nThere are two ways to ask:\n\n- **A period**: with `from_date` and `to_date`, or without dates for the last 30 days. Each group counts only what it published in those days, and groups that published nothing in them are left out.\n- **One group**: send its identifier in `group` and no dates. You get the whole group, from its first post to its last, however long ago that was. It is in the answer even if nothing has gone out yet, with what is still scheduled.\n\n`range` says which days were measured. The average each group is compared with covers those same days.\n\nAn AI plan is in the list when its week starts inside the range, with the same figures as `GET .../ai_plans/results`, which also has what it cost in credits. A post of a plan that is also in a group counts in both rows.\n\nCovers this organization only, not its children. Requires both `publications:read` and `publication_stats:read`. AI plans also need `ai_plans:read`: without it the list has only groups.",
+        "operationId": "getPublicationGroupResults",
+        "parameters": [
+          {
+            "name": "id_organization",
+            "in": "path",
+            "description": "Organization identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "description": "Only these groups, by identifier, and no AI plan. Repeat the parameter for more than one. Without dates, the range goes from the first post of any of them to the last.",
+            "required": false,
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "from_date",
+            "in": "query",
+            "description": "Start of the range, by publication date. Defaults to 30 days before `to_date`, except with `group` and no dates. The range cannot be longer than 366 days.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to_date",
+            "in": "query",
+            "description": "End of the range, by publication date. Defaults to now.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "social_network",
+            "in": "query",
+            "description": "Count only the posts on these networks, in the groups and in the AI plans. Repeat the parameter for more than one.",
+            "required": false,
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SocialNetwork"
+              }
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "What the list is ordered by, always from most to least. Rows without that value go last.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "engagement_per_publication",
+                "engagement",
+                "impressions",
+                "reach",
+                "last_publish_date"
+              ],
+              "default": "engagement_per_publication"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "Number of rows to skip (pagination)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of rows to return (pagination)",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "maximum": 100
+            }
+          }
+        ],
+        "x-planvortex-identity": [
+          "current_user",
+          "current_app"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationsPublicationGroupResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `503` | Invalid identifier in `group`. |\n| `2511` | A group in `group` does not exist in this organization. Response data: { id_group }. |\n| `1000` | Invalid `from_date`, or an unknown `sort` or `social_network` (`data.allowed` lists the valid values) |\n| `1001` | Invalid `to_date` |\n| `1003` | Range longer than 366 days. Response data: { max_days } |\n| `523` | Invalid application |",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled error by the server"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl \"https://api.planvortex.com/v1.0.0/organizations/$ID_ORGANIZATION/publication_groups/results\" \\\n  -H \"Authorization: Bearer $PLANVORTEX_TOKEN\""
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node",
+            "source": "import { PlanVortex } from \"planvortex\";\n\nconst pv = new PlanVortex({\n    clientId: process.env.PLANVORTEX_CLIENT_ID,\n    clientSecret: process.env.PLANVORTEX_CLIENT_SECRET,\n});\n\n// No typed method for this endpoint yet — this is the same authenticated transport.\nconst { data } = await pv.request({\n    method: \"GET\",\n    path: `/organizations/${idOrganization}/publication_groups/results`,\n});"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "from planvortex import HttpRequest, PlanVortex\n\npv = PlanVortex()\n\n# No typed method for this endpoint yet — this is the same authenticated transport.\nresponse = pv.request(\n    HttpRequest(\n        method=\"GET\",\n        path=f\"/organizations/{id_organization}/publication_groups/results\",\n    )\n)"
+          }
+        ],
+        "x-planvortex-sdk-note": "The official libraries have no typed method for this endpoint yet. The sample uses their escape hatch, which is authenticated exactly like the rest."
+      }
+    },
+    "/organizations/{id_organization}/publication_groups/{id_group}": {
+      "put": {
+        "tags": [
+          "publications"
+        ],
+        "summary": "Rename a publication group",
+        "description": "Changes the name of a group, and with it the `group.name` of every publication in it.\n\nRequires the `publications:update` permission.",
+        "operationId": "updatePublicationGroup",
+        "parameters": [
+          {
+            "name": "id_organization",
+            "in": "path",
+            "description": "Organization identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_group",
+            "in": "path",
+            "description": "Publication group identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "example": "January launch"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-planvortex-identity": [
+          "current_user",
+          "current_app"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicationsPublicationGroupOne"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `2511` | That group does not exist in this organization. Response data: { id_group }. |\n| `2510` | `name` is missing or does not fit. Response data: { max_characters }. |\n| `2512` | Another group of the organization already has that name. Response data: { _id, name }, those of the other group. |\n| `523` | Invalid application |",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled error by the server"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl -X PUT \"https://api.planvortex.com/v1.0.0/organizations/$ID_ORGANIZATION/publication_groups/$ID_GROUP\" \\\n  -H \"Authorization: Bearer $PLANVORTEX_TOKEN\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n    \"name\": \"January launch\"\n  }'"
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node",
+            "source": "import { PlanVortex } from \"planvortex\";\n\nconst pv = new PlanVortex({\n    clientId: process.env.PLANVORTEX_CLIENT_ID,\n    clientSecret: process.env.PLANVORTEX_CLIENT_SECRET,\n});\n\n// No typed method for this endpoint yet — this is the same authenticated transport.\nconst { data } = await pv.request({\n    method: \"PUT\",\n    path: `/organizations/${idOrganization}/publication_groups/${idGroup}`,\n    body: {\n        name: \"January launch\",\n    },\n});"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "from planvortex import HttpRequest, PlanVortex\n\npv = PlanVortex()\n\n# No typed method for this endpoint yet — this is the same authenticated transport.\nresponse = pv.request(\n    HttpRequest(\n        method=\"PUT\",\n        path=f\"/organizations/{id_organization}/publication_groups/{id_group}\",\n        json={\n            \"name\": \"January launch\",\n        },\n    )\n)"
+          }
+        ],
+        "x-planvortex-sdk-note": "The official libraries have no typed method for this endpoint yet. The sample uses their escape hatch, which is authenticated exactly like the rest."
+      },
+      "delete": {
+        "tags": [
+          "publications"
+        ],
+        "summary": "Delete a publication group",
+        "description": "Deletes the group and keeps its publications, which are left without a group. Nothing changes on the social networks.\n\nRequires the `publications:update` permission, and not `publications:delete`, because no publication is deleted.",
+        "operationId": "deletePublicationGroup",
+        "parameters": [
+          {
+            "name": "id_organization",
+            "in": "path",
+            "description": "Organization identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id_group",
+            "in": "path",
+            "description": "Publication group identifier",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-planvortex-identity": [
+          "current_user",
+          "current_app"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Success"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `2511` | That group does not exist in this organization. Response data: { id_group }. |\n| `523` | Invalid application |",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled error by the server"
+          }
+        },
+        "x-codeSamples": [
+          {
+            "lang": "curl",
+            "label": "curl",
+            "source": "curl -X DELETE \"https://api.planvortex.com/v1.0.0/organizations/$ID_ORGANIZATION/publication_groups/$ID_GROUP\" \\\n  -H \"Authorization: Bearer $PLANVORTEX_TOKEN\""
+          },
+          {
+            "lang": "JavaScript",
+            "label": "Node",
+            "source": "import { PlanVortex } from \"planvortex\";\n\nconst pv = new PlanVortex({\n    clientId: process.env.PLANVORTEX_CLIENT_ID,\n    clientSecret: process.env.PLANVORTEX_CLIENT_SECRET,\n});\n\n// No typed method for this endpoint yet — this is the same authenticated transport.\nconst { data } = await pv.request({\n    method: \"DELETE\",\n    path: `/organizations/${idOrganization}/publication_groups/${idGroup}`,\n});"
+          },
+          {
+            "lang": "Python",
+            "label": "Python",
+            "source": "from planvortex import HttpRequest, PlanVortex\n\npv = PlanVortex()\n\n# No typed method for this endpoint yet — this is the same authenticated transport.\nresponse = pv.request(\n    HttpRequest(\n        method=\"DELETE\",\n        path=f\"/organizations/{id_organization}/publication_groups/{id_group}\",\n    )\n)"
+          }
+        ],
+        "x-planvortex-sdk-note": "The official libraries have no typed method for this endpoint yet. The sample uses their escape hatch, which is authenticated exactly like the rest."
       }
     },
     "/organizations/{id_organization}/publish/{id_publication}/metrics": {
@@ -12515,7 +13038,7 @@
           "publications"
         ],
         "summary": "Update a publication from its account",
-        "description": "The same update as `PUT /organizations/{id_organization}/publish/{id_publication}`, reached through the account that owns the publication. Both accept the same body and do the same thing; use whichever path you already have the identifiers for.\n\n**A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.",
+        "description": "The same update as `PUT /organizations/{id_organization}/publish/{id_publication}`, reached through the account that owns the publication. Both accept the same body and do the same thing; use whichever path you already have the identifiers for.\n\n**A publication that has lost files** (see `expired_files` in `Publication`) goes out again once the content changes, or when the body carries `expired_files: null`. Changing only the date or the state is not enough: it ends in `withErrors` with `publication_errors[].code = 2509`.\n\n**The group is the one thing you can change on a post that is already published.** Send `group` and nothing else: it works in any state, the content is not checked again and nothing is sent to the network.",
         "operationId": "updatePublicationByAccount",
         "x-planvortex-identity": [
           "current_user",
@@ -12587,7 +13110,7 @@
             }
           },
           "400": {
-            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `806` | Invalid upload identifier. One of the `files` this edit adds belongs to another organization, or is not an identifier at all; `data.id_upload` says which. The files the publication already had are not checked again. |\n| `917` | Publication doesn't exists |\n| `935` | Invalid publication |\n| `921` | Can't update a publication already sended, **or one the network is still processing** (state `publishing` with `pending_publish`; then `data.state` is `publishing`). Editing it would publish it twice. It can be edited again if it fails. |\n| `940` | X (Twitter) credits exhausted. Not enough monthly credits to publish this tweet (same link detection and 15/200 tariff as on create). Response data: { used, limit }. |\n| `523` | Invalid application |",
+            "description": "The request failed. The body carries the PlanVortex error code in `code`:\n\n| Code | Meaning |\n| --- | --- |\n| `1101` | Invalid organization |\n| `806` | Invalid upload identifier. One of the `files` this edit adds belongs to another organization, or is not an identifier at all; `data.id_upload` says which. The files the publication already had are not checked again. |\n| `917` | Publication doesn't exists |\n| `935` | Invalid publication |\n| `921` | Can't update a publication already sended, **or one the network is still processing** (state `publishing` with `pending_publish`; then `data.state` is `publishing`). Editing it would publish it twice. It can be edited again if it fails. |\n| `940` | X (Twitter) credits exhausted. Not enough monthly credits to publish this tweet (same link detection and 15/200 tariff as on create). Response data: { used, limit }. |\n| `2510` | `group` is not an object with the `_id` of one of your groups or with a `name` that fits. A plain text is this error too. Response data: { max_characters }. Nothing is saved. |\n| `2511` | That group does not exist in this organization. Response data: { id_group }. Nothing is saved. |\n| `523` | Invalid application |",
             "content": {
               "application/json": {
                 "schema": {
@@ -13552,11 +14075,11 @@
                 "properties": {
                   "cover_image": {
                     "type": "string",
-                    "description": "Identifier of ANOTHER upload, which must be an image, to use as the cover. Returns error 810 if it does not exist or is not an image. Replacing an existing cover deletes the previous file."
+                    "description": "Identifier of ANOTHER upload, which must be an image, to use as the cover on YouTube, Facebook, LinkedIn, Pinterest and Instagram reels. Returns error 810 if it does not exist or is not an image. Replacing an existing cover deletes the previous file."
                   },
                   "cover_offset": {
                     "type": "integer",
-                    "description": "Point of the video, in milliseconds, used as the cover frame. Used by TikTok videos. Only changed when sent."
+                    "description": "Point of the video, in milliseconds, used as the cover frame by TikTok, and by Instagram reels when there is no `cover_image`. Only changed when sent."
                   },
                   "ai_generated": {
                     "type": "boolean",
@@ -19823,7 +20346,7 @@
           },
           "publication_warnings": {
             "type": "array",
-            "description": "What still has to be done **by hand on the network** for a publication that DID go out. Same shape as `publication_errors`, and an empty array when there is nothing to do.\n\nIt is a separate field because these are not failures: the publication stays in state `sended` and must **not** be retried, because retrying would publish it twice. Like `publication_errors`, it belongs to the last attempt.\n\nToday there is one code. **2400** (YouTube): YouTube accepted the upload but did not make the video public, so YouTube Studio shows it as a draft or private until someone sets its audience and visibility there. The upload does not fail when this happens; PlanVortex reads the video back right after uploading it to find out. `data` carries `requested_privacy_status`, `privacy_status` (what YouTube actually left), `upload_status`, `made_for_kids` and `studio_url`, the YouTube Studio page where it is finished.",
+            "description": "What still has to be done **by hand on the network** for a publication that DID go out. Same shape as `publication_errors`, and an empty array when there is nothing to do.\n\nIt is a separate field because these are not failures: the publication stays in state `sended` and must **not** be retried, because retrying would publish it twice. Like `publication_errors`, it belongs to the last attempt.\n\nTwo codes today. **2401** (YouTube, Facebook, LinkedIn): the network did not accept the cover chosen for the video and used its own. `data` carries `social_network`, `error` with the network's reason and, on YouTube, `studio_url`. **2400** (YouTube): YouTube accepted the upload but did not make the video public, so YouTube Studio shows it as a draft or private until someone sets its audience and visibility there. The upload does not fail when this happens; PlanVortex reads the video back right after uploading it to find out. `data` carries `requested_privacy_status`, `privacy_status` (what YouTube actually left), `upload_status`, `made_for_kids` and `studio_url`, the YouTube Studio page where it is finished.",
             "items": {
               "type": "object",
               "required": [
@@ -19895,6 +20418,12 @@
           },
           "ai_generated": {
             "$ref": "#/components/schemas/PublicationAiGenerated"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/PublicationOrigin"
+          },
+          "group": {
+            "$ref": "#/components/schemas/PublicationGroupRef"
           }
         }
       },
@@ -19908,11 +20437,19 @@
         "properties": {
           "text": {
             "type": "boolean",
-            "description": "The text was written by the AI planner. Set when the draft is created and never changed afterwards, not even if the text is rewritten: it says where the text came from, not who reviewed it."
+            "description": "The text was written by an AI: the PlanVortex planner, or yours if you said so with `written_with_assistant`. Rewriting the text does not turn it off: it says where the text came from, not who reviewed it."
           },
           "image": {
             "type": "boolean",
             "description": "At least one of the files carries `ai_generated`. Recomputed every time the publication is saved, so replacing an AI image with a photo of your own turns it off."
+          },
+          "text_source": {
+            "type": "string",
+            "enum": [
+              "planvortex",
+              "user"
+            ],
+            "description": "Who says the text is from an AI. Only with `text: true`.\n\n- `planvortex`: the AI planner wrote it. It cannot be removed.\n- `user`: whoever created or edited the publication declared it with `written_with_assistant`, and can take it back.\n\nIt can be missing on old drafts of the planner: read those as `planvortex`."
           }
         }
       },
@@ -19952,6 +20489,23 @@
           }
         }
       },
+      "PublicationGroupRef": {
+        "type": "object",
+        "description": "The group a publication belongs to. **Absent when it is in none.**",
+        "required": [
+          "_id",
+          "name"
+        ],
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "What the `group` filter of the publication listing takes, and what you can send back to put another publication in the same group."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "PublicationInteractions": {
         "type": "object",
         "description": "What the audience can do with a publication. `true` allows it; a missing key is the network's default.",
@@ -19967,6 +20521,37 @@
           "stitch": {
             "type": "boolean",
             "description": "The audience can make a Stitch with the video. Ignored on a photo post."
+          }
+        }
+      },
+      "PublicationOrigin": {
+        "type": "object",
+        "description": "**Where the publication was created**: the panel, an assistant, the API, the AI planner or an RSS feed. PlanVortex sets it when the publication is created and no edit changes it, so a draft made from Claude and corrected in the panel still says Claude.\n\nIt does not say who wrote the text: a person may have dictated it to the assistant. For that, see `ai_generated` and `written_with_assistant`.\n\nAbsent on publications created before PlanVortex started recording it.",
+        "required": [
+          "surface"
+        ],
+        "properties": {
+          "surface": {
+            "type": "string",
+            "enum": [
+              "panel",
+              "api",
+              "mcp_local",
+              "mcp_hosted",
+              "connect",
+              "other",
+              "ai_plan",
+              "feed"
+            ],
+            "description": "- `panel`: the PlanVortex panel.\n- `mcp_hosted`: an assistant connected to PlanVortex, such as Claude or ChatGPT. `agent` says which.\n- `mcp_local`: the `planvortex-mcp` server running with the credentials of an app.\n- `api`: any other call with the credentials of an app.\n- `ai_plan`: the AI planner.\n- `feed`: an RSS integration.\n- `connect` and `other`: a connection session, or any other signed-in client."
+          },
+          "agent": {
+            "type": "string",
+            "description": "The assistant or the tool, when it is known: `claude`, `claude_code` or `chatgpt` with `mcp_hosted`, and the name your client sends in its `User-Agent` with `api` (`planvortex-node`, `curl`). New values can appear."
+          },
+          "id_app": {
+            "type": "string",
+            "description": "The app whose credentials created it. Absent when a person or PlanVortex did."
           }
         }
       },
@@ -20184,6 +20769,229 @@
           "name"
         ]
       },
+      "PublicationsPublicationGroup": {
+        "type": "object",
+        "required": [
+          "_id",
+          "name",
+          "creation_date",
+          "total_publications"
+        ],
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "creation_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "total_publications": {
+            "type": "integer",
+            "description": "How many publications it has, in any state. Deleted ones do not count."
+          }
+        }
+      },
+      "PublicationsPublicationGroupInput": {
+        "type": "object",
+        "description": "One of the two. If both come, `_id` decides and `name` is not read, so you can send back the `group` of a publication you have just read.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "description": "A group of this organization."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Capital letters and extra spaces do not count: `January launch` and `JANUARY  LAUNCH` are the same group, and it keeps the name it was created with. Several requests at once with the same name end in one group."
+          }
+        }
+      },
+      "PublicationsPublicationGroupList": {
+        "type": "object",
+        "required": [
+          "groups",
+          "total"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicationsPublicationGroup"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "PublicationsPublicationGroupOne": {
+        "type": "object",
+        "required": [
+          "group"
+        ],
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/PublicationsPublicationGroup"
+          }
+        }
+      },
+      "PublicationsPublicationGroupResult": {
+        "type": "object",
+        "description": "What one group, or one AI plan, achieved with what it published. It adds up the last known metrics of its publications, the same ones `GET /organizations/{id}/publications/stats` returns.\n\nOnly the publications that went out and were measured count in the figures (`publications.measured`). If no publication of the group reports a metric, such as `reach`, that key is missing from `metrics`: a missing metric is not a zero.",
+        "required": [
+          "type",
+          "_id",
+          "name",
+          "social_networks",
+          "publications",
+          "metrics",
+          "ranked",
+          "maturing"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "group",
+              "ai_plan"
+            ],
+            "description": "`group` is a publication group and `ai_plan` a plan of the AI planner."
+          },
+          "_id": {
+            "type": "string",
+            "description": "Identifier of the group, or of the AI plan."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the group. An AI plan has no name, so here goes its `prompt`."
+          },
+          "template": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "from_images",
+              "from_text",
+              "from_catalog",
+              "campaign"
+            ],
+            "description": "What the AI plan was generated from. Only on AI plans."
+          },
+          "week_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The week the AI plan publishes in. Only on AI plans."
+          },
+          "social_networks": {
+            "type": "array",
+            "description": "Networks of the publications counted here.",
+            "items": {
+              "$ref": "#/components/schemas/SocialNetwork"
+            }
+          },
+          "publications": {
+            "type": "object",
+            "required": [
+              "published",
+              "measured",
+              "scheduled",
+              "failed"
+            ],
+            "properties": {
+              "published": {
+                "type": "integer",
+                "description": "Went out to the network."
+              },
+              "measured": {
+                "type": "integer",
+                "description": "Published and with metrics collected. The averages use only these."
+              },
+              "scheduled": {
+                "type": "integer",
+                "description": "Scheduled, or being published right now. In a group they count whatever the range is, because their date is still to come."
+              },
+              "failed": {
+                "type": "integer",
+                "description": "Failed to publish."
+              }
+            }
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/NormalizedMetrics"
+          },
+          "engagement_per_publication": {
+            "type": "number",
+            "description": "Interactions per measured publication. Groups are ordered by this figure and not by the total, which a group wins by being bigger. Absent when nothing is measured yet."
+          },
+          "expected_engagement_per_publication": {
+            "type": "number",
+            "description": "What the usual posts of the organization would get with the same mix of networks: the average interactions per measured post on each network, weighted by how many measured posts the group has there. Two measured posts on Instagram (average 5) and two on LinkedIn (average 1) expect (2·5 + 2·1) / 4 = 3.\n\nThe average covers every measured post of the organization in the range, those of the group included."
+          },
+          "engagement_vs_average": {
+            "type": "number",
+            "description": "`engagement_per_publication` divided by `expected_engagement_per_publication`: `1` is like your average, `2` twice as much and `0.5` half. The first group of the list can be below 1. Absent with nothing measured or no average to compare with."
+          },
+          "last_publish_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ranked": {
+            "type": "boolean",
+            "description": "Whether it competes for the first places: it needs at least 3 measured publications, or all of them if it published fewer. With a single measurement, one lucky post would put its group first."
+          },
+          "maturing": {
+            "type": "boolean",
+            "description": "Its numbers are still moving, because something is still scheduled or its last post is less than 7 days old."
+          }
+        }
+      },
+      "PublicationsPublicationGroupResults": {
+        "type": "object",
+        "required": [
+          "range",
+          "sort",
+          "groups",
+          "total"
+        ],
+        "properties": {
+          "range": {
+            "type": "object",
+            "description": "The days that were measured. With `group` and no dates, from the first post to the last.",
+            "required": [
+              "from_date",
+              "to_date"
+            ],
+            "properties": {
+              "from_date": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "to_date": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "sort": {
+            "type": "string",
+            "description": "The order that was applied."
+          },
+          "groups": {
+            "type": "array",
+            "description": "The page of groups and AI plans, in `sort` order.",
+            "items": {
+              "$ref": "#/components/schemas/PublicationsPublicationGroupResult"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Groups and AI plans with results, across every page."
+          }
+        }
+      },
       "PublicationsPublicationInput": {
         "type": "object",
         "description": "Body accepted when creating or updating a publication. Only these properties are read; anything else in the payload is ignored.",
@@ -20278,7 +21086,25 @@
           },
           "name": {
             "type": "string",
-            "description": "Internal name for the publication. Useful for grouping; never shown on the social network."
+            "description": "Internal name for the publication, to recognise it in a list. Never shown on the social network. To put several publications together, use `group`."
+          },
+          "group": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PublicationsPublicationGroupInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Puts the publication in a **group**, a name you choose to look at several publications together (a launch, a month, a client's campaign). Never shown on the social network.\n\nSend a `name` and PlanVortex uses the group of the organization that has it, or creates it. The answer brings the group with its `_id`.\n\nOn an update: omit it to keep the group that was there, send `null` to take the publication out of it."
+          },
+          "written_with_assistant": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "`true` says that **an AI wrote the text**: your own model, or the assistant that is calling. It comes back in `ai_generated`, as `text: true` with `text_source: \"user\"`, so you can tell those publications apart and show your own AI label.\n\nPlanVortex does not guess it, not even for what an assistant creates, because a person may have dictated the text. It is never sent to the social network and puts no label on the post there. For images and videos made with AI, mark the file instead.\n\nOn an update: omit it to keep what was there, send `false` or `null` to take it back."
           },
           "publication_type": {
             "type": "string",
@@ -20816,7 +21642,7 @@
           },
           "cover_offset": {
             "type": "integer",
-            "description": "Point of the video, in milliseconds, used as the cover frame."
+            "description": "Point of the video, in milliseconds, used as the cover frame by TikTok, and by Instagram reels when there is no `cover_image`."
           },
           "ai_generated": {
             "$ref": "#/components/schemas/AiImageOrigin"

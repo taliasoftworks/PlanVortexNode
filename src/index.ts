@@ -81,6 +81,10 @@ export type {
     OrganizationOptions,
     OrganizationPlanInput,
 } from "./resources/organizations.js";
+export type {
+    PublicationGroupListOptions,
+    PublicationGroupResultsOptions,
+} from "./resources/publication_groups.js";
 export type { PublicationListOptions, PublicationRetryResult } from "./resources/publications.js";
 export type {
     AiDeclaration,
@@ -105,6 +109,7 @@ export { IntegrationsResource } from "./resources/integrations.js";
 export { MessagesResource } from "./resources/messages.js";
 export { OrganizationsResource } from "./resources/organizations.js";
 export { ProductsResource } from "./resources/products.js";
+export { PublicationGroupsResource } from "./resources/publication_groups.js";
 export { PublicationsResource } from "./resources/publications.js";
 export { UploadsResource } from "./resources/uploads.js";
 
@@ -308,9 +313,16 @@ export type {
     PublishSettings,
     PublicationPending,
     PublicationErrorDetail,
+    PublicationGroup,
+    PublicationGroupRef,
+    PublicationGroupResult,
+    PublicationGroupResults,
+    PublicationGroupResultsSort,
     PublicationInput,
     PublicationLimits,
     PublicationMetrics,
+    PublicationOrigin,
+    PublicationOriginSurface,
     PublicationState,
     PublicationStats,
     PublicationStatsHistory,

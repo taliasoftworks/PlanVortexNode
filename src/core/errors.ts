@@ -70,7 +70,8 @@ export const PLANVORTEX_ERROR_RANGES: readonly PlanVortexErrorRange[] = [
     //Los campos de publicación que no cabían en los 9xx (2500-2507: visibilidad, niños, y lo que
     //exige la auditoría de TikTok). Casi todos viajan en `publication_errors`, pero el 2508 se
     //LANZA: `accounts.publishSettings()` en una red que no los tiene. 2509: la publicacion ha perdido
-    //un fichero de la biblioteca, y reintentarla tal cual falla igual.
+    //un fichero de la biblioteca, y reintentarla tal cual falla igual. 2510-2515, que tambien se
+    //lanzan: los grupos de publicaciones, el filtro por origen y `written_with_assistant`.
     { from: 2500, to: 2599, family: "publication" },
     { from: 2600, to: 2699, family: "publication" },
     //Discord, lo que ya no cupo en los 955-960: los dos son de CONECTAR (2700 = la aplicacion no tiene
